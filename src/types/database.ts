@@ -48,6 +48,27 @@ export type TaskLabelRow = {
 
 export type TaskLabelInsert = Pick<TaskLabelRow, 'task_id' | 'label_id'>
 
+export type TeamMemberRow = {
+  id: string
+  user_id: string
+  name: string
+  color: PaletteColor
+  created_at: string
+}
+
+export type TeamMemberInsert = Pick<TeamMemberRow, 'name' | 'color'>
+
+export type TeamMemberUpdate = Partial<TeamMemberInsert>
+
+export type TaskAssigneeRow = {
+  task_id: string
+  member_id: string
+  user_id: string
+  created_at: string
+}
+
+export type TaskAssigneeInsert = Pick<TaskAssigneeRow, 'task_id' | 'member_id'>
+
 type Empty = { [key in never]: never }
 
 export type Database = {
@@ -83,6 +104,33 @@ export type Database = {
             columns: ['label_id', 'user_id']
             isOneToOne: false
             referencedRelation: 'labels'
+            referencedColumns: ['id', 'user_id']
+          },
+        ]
+      }
+      team_members: {
+        Row: TeamMemberRow
+        Insert: TeamMemberInsert
+        Update: TeamMemberUpdate
+        Relationships: []
+      }
+      task_assignees: {
+        Row: TaskAssigneeRow
+        Insert: TaskAssigneeInsert
+        Update: Empty
+        Relationships: [
+          {
+            foreignKeyName: 'task_assignees_task_fkey'
+            columns: ['task_id', 'user_id']
+            isOneToOne: false
+            referencedRelation: 'tasks'
+            referencedColumns: ['id', 'user_id']
+          },
+          {
+            foreignKeyName: 'task_assignees_member_fkey'
+            columns: ['member_id', 'user_id']
+            isOneToOne: false
+            referencedRelation: 'team_members'
             referencedColumns: ['id', 'user_id']
           },
         ]
