@@ -13,5 +13,8 @@ export function changedFields(original: Task, draft: TaskDraft): Partial<TaskDra
   if (draft.priority !== original.priority) changes.priority = draft.priority
   if (draft.due_date !== original.due_date) changes.due_date = draft.due_date
   if (!hasSameItems(draft.labelIds, original.labelIds)) changes.labelIds = draft.labelIds
+  if (!hasSameItems(draft.assigneeIds, original.assigneeIds)) {
+    changes.assigneeIds = draft.assigneeIds
+  }
   return changes
 }

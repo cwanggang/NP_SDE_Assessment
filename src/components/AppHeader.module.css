@@ -15,3 +15,9 @@
 .title {
   font-size: var(--font-size-xl);
 }
+
+.actions {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+}

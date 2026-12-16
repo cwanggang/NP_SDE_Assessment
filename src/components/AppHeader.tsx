@@ -15,7 +15,7 @@ export function AppHeader({ details, actions }: AppHeaderProps) {
         <h1 className={styles.title}>Task Board</h1>
         {details}
       </div>
-      {actions}
+      {actions && <div className={styles.actions}>{actions}</div>}
     </header>
   )
 }

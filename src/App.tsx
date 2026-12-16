@@ -10,9 +10,11 @@ import { FilterBar } from './components/FilterBar'
 import { LoadingState } from './components/LoadingState'
 import { NoMatchesState } from './components/NoMatchesState'
 import { TaskForm } from './components/TaskForm'
+import { TeamDialog } from './components/TeamDialog'
 import { useLabels } from './hooks/useLabels'
 import { useSession } from './hooks/useSession'
 import { useTasks } from './hooks/useTasks'
+import { useTeamMembers } from './hooks/useTeamMembers'
 import { useToday } from './hooks/useToday'
 import { isFiltering, matchesFilters, NO_FILTERS } from './lib/filters'
 import { summarize } from './lib/summary'
@@ -45,8 +47,10 @@ function BoardPage() {
     dismissActionError,
   } = useTasks()
   const { labels, createLabel, deleteLabel, ...labelsLoad } = useLabels()
+  const { members, createMember, deleteMember, ...membersLoad } = useTeamMembers()
   const today = useToday()
   const [filters, setFilters] = useState(NO_FILTERS)
+  const [managingTeam, setManagingTeam] = useState(false)
   const [creating, setCreating] = useState(false)
   // A snapshot from when the form opened, used to work out what was edited.
   const [editing, setEditing] = useState<Task | null>(null)
@@ -94,9 +98,10 @@ function BoardPage() {
   function retryLoad() {
     if (status === 'error') reload()
     if (labelsLoad.status === 'error') labelsLoad.reload()
+    if (membersLoad.status === 'error') membersLoad.reload()
   }
 
-  const loadStatuses = [status, labelsLoad.status]
+  const loadStatuses = [status, labelsLoad.status, membersLoad.status]
   if (loadStatuses.includes('error')) {
     return (
       <ErrorPage
@@ -110,7 +115,12 @@ function BoardPage() {
 
   const isEmpty = allTasks.length === 0
   const filtering = isFiltering(filters)
-  const labelProps = { labels, onCreateLabel: createLabel, onDeleteLabel: handleDeleteLabel }
+  const formProps = {
+    labels,
+    onCreateLabel: createLabel,
+    onDeleteLabel: handleDeleteLabel,
+    members,
+  }
   const visibleCount = Object.values(visibleByStatus).flat().length
 
   return (
@@ -118,9 +128,14 @@ function BoardPage() {
       <AppHeader
         details={<BoardSummary summary={summarize(allTasks, today)} />}
         actions={
-          <button type="button" className="button-primary" onClick={() => setCreating(true)}>
-            New task
-          </button>
+          <>
+            <button type="button" onClick={() => setManagingTeam(true)}>
+              Team
+            </button>
+            <button type="button" className="button-primary" onClick={() => setCreating(true)}>
+              New task
+            </button>
+          </>
         }
       />
       <main>
@@ -141,16 +156,24 @@ function BoardPage() {
           <Board
             tasksByStatus={visibleByStatus}
             emptyText={filtering && !isEmpty ? 'No matching tasks' : 'No tasks'}
-            cardContext={{ today, labels }}
+            cardContext={{ today, labels, members }}
             onOpenTask={setEditing}
             onMoveTask={moveTask}
           />
         )}
       </main>
+      {managingTeam && (
+        <TeamDialog
+          members={members}
+          onCreate={createMember}
+          onDelete={deleteMember}
+          onClose={() => setManagingTeam(false)}
+        />
+      )}
       {creating && (
         <Dialog title="New task" onClose={closeForm}>
           <TaskForm
-            {...labelProps}
+            {...formProps}
             submitLabel="Create task"
             onSubmit={handleCreate}
             onCancel={closeForm}
@@ -160,7 +183,7 @@ function BoardPage() {
       {editing && (
         <Dialog title="Edit task" onClose={closeForm}>
           <TaskForm
-            {...labelProps}
+            {...formProps}
             task={editing}
             submitLabel="Save changes"
             onSubmit={(draft) => handleEdit(editing, draft)}

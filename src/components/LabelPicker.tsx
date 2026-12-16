@@ -1,10 +1,10 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
-import { PALETTE_COLORS, type PaletteColor } from '../lib/constants'
-import { messageFor } from '../lib/errors'
+import { useAction } from '../hooks/useAction'
+import { suggestColor, type PaletteColor } from '../lib/constants'
 import type { LabelInsert, LabelRow } from '../types/database'
 import { ColorPicker } from './ColorPicker'
-import styles from './LabelPicker.module.css'
 import { LabelTag } from './LabelTag'
+import styles from './OptionList.module.css'
 
 /** Matches the limit in the database. */
 const MAX_NAME_LENGTH = 40
@@ -27,30 +27,11 @@ export function LabelPicker({
 }: LabelPickerProps) {
   const nameRef = useRef<HTMLInputElement>(null)
   const [name, setName] = useState('')
-  // Until one is chosen, suggest the next color along so labels look different.
   const [chosenColor, setChosenColor] = useState<PaletteColor | null>(null)
-  const color = chosenColor ?? PALETTE_COLORS[labels.length % PALETTE_COLORS.length] ?? 'slate'
+  const color = chosenColor ?? suggestColor(labels.length)
 
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  const busyRef = useRef(false)
-
-  async function run(action: () => Promise<void>, fallback: string) {
-    if (busyRef.current) return
-    busyRef.current = true
-    setBusy(true)
-    setError(null)
-    try {
-      await action()
-    } catch (cause) {
-      console.error('Changing labels failed:', cause)
-      setError(messageFor(cause, fallback))
-    } finally {
-      busyRef.current = false
-      setBusy(false)
-    }
-  }
+  const { busy, error, setError, run } = useAction()
 
   function toggle(id: string) {
     onChange(
@@ -93,7 +74,7 @@ export function LabelPicker({
   }
 
   return (
-    <fieldset className={styles.picker}>
+    <fieldset className={styles.group}>
       <legend>
         Labels <span className={styles.optional}>(optional)</span>
       </legend>
@@ -103,7 +84,7 @@ export function LabelPicker({
           {labels.map((label) =>
             label.id === confirmingId ? (
               <li key={label.id} className={styles.row}>
-                <span className={styles.confirmText}>
+                <span className={styles.text}>
                   Delete <LabelTag label={label} /> from all tasks?
                 </span>
                 <button

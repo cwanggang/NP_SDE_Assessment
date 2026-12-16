@@ -1,4 +1,5 @@
-.picker {
+/* Shared by the label picker, assignee picker and team dialog. */
+.group {
   display: grid;
   gap: var(--space-2);
   min-width: 0;
@@ -7,7 +8,7 @@
   border: 0;
 }
 
-.picker legend {
+.group legend {
   margin-bottom: var(--space-1);
   padding: 0;
   font-size: var(--font-size-sm);
@@ -38,7 +39,7 @@
 }
 
 .option,
-.confirmText {
+.text {
   flex: 1;
   min-width: 0;
   font-size: var(--font-size-sm);
@@ -49,6 +50,21 @@
   align-items: center;
   gap: var(--space-2);
   cursor: pointer;
+}
+
+.text {
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-2);
 }
 
 .small {

@@ -1,6 +1,7 @@
 import { PRIORITY_LABELS } from '../lib/constants'
-import type { LabelRow } from '../types/database'
+import type { LabelRow, TeamMemberRow } from '../types/database'
 import type { Task } from '../types/task'
+import { AvatarGroup } from './AvatarGroup'
 import { DueDate } from './DueDate'
 import { LabelTag } from './LabelTag'
 import styles from './TaskCard.module.css'
@@ -10,6 +11,7 @@ export interface CardContext {
   /** Today as YYYY-MM-DD, for working out what's overdue. */
   today: string
   labels: LabelRow[]
+  members: TeamMemberRow[]
 }
 
 interface TaskCardProps {
@@ -20,6 +22,7 @@ interface TaskCardProps {
 
 export function TaskCard({ task, context, onOpen }: TaskCardProps) {
   const labels = context.labels.filter((label) => task.labelIds.includes(label.id))
+  const assignees = context.members.filter((member) => task.assigneeIds.includes(member.id))
 
   return (
     <article className={styles.card}>
@@ -32,14 +35,23 @@ export function TaskCard({ task, context, onOpen }: TaskCardProps) {
         <span>{PRIORITY_LABELS[task.priority]} priority</span>
         <DueDate task={task} today={context.today} />
       </p>
-      {labels.length > 0 && (
-        <ul className={styles.labels} aria-label="Labels">
-          {labels.map((label) => (
-            <li key={label.id}>
-              <LabelTag label={label} />
-            </li>
-          ))}
-        </ul>
+      {(labels.length > 0 || assignees.length > 0) && (
+        <div className={styles.footer}>
+          {labels.length > 0 && (
+            <ul className={styles.labels} aria-label="Labels">
+              {labels.map((label) => (
+                <li key={label.id}>
+                  <LabelTag label={label} />
+                </li>
+              ))}
+            </ul>
+          )}
+          {assignees.length > 0 && (
+            <div className={styles.assignees}>
+              <AvatarGroup members={assignees} />
+            </div>
+          )}
+        </div>
       )}
     </article>
   )

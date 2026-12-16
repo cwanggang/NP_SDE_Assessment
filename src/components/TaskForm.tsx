@@ -7,8 +7,9 @@ import {
   type TaskPriority,
   type TaskStatus,
 } from '../lib/constants'
-import type { LabelInsert, LabelRow } from '../types/database'
+import type { LabelInsert, LabelRow, TeamMemberRow } from '../types/database'
 import type { Task, TaskDraft } from '../types/task'
+import { AssigneePicker } from './AssigneePicker'
 import { LabelPicker } from './LabelPicker'
 import styles from './TaskForm.module.css'
 
@@ -18,6 +19,7 @@ interface TaskFormProps {
   labels: LabelRow[]
   onCreateLabel: (label: LabelInsert) => Promise<LabelRow>
   onDeleteLabel: (id: string) => Promise<void>
+  members: TeamMemberRow[]
   submitLabel: string
   /** Should reject if saving fails. The form then stays open with its input. */
   onSubmit: (draft: TaskDraft) => Promise<void>
@@ -31,6 +33,7 @@ export function TaskForm({
   labels,
   onCreateLabel,
   onDeleteLabel,
+  members,
   submitLabel,
   onSubmit,
   onCancel,
@@ -46,6 +49,7 @@ export function TaskForm({
   const [priority, setPriority] = useState<TaskPriority>(task?.priority ?? 'normal')
   const [dueDate, setDueDate] = useState(task?.due_date ?? '')
   const [labelIds, setLabelIds] = useState(task?.labelIds ?? [])
+  const [assigneeIds, setAssigneeIds] = useState(task?.assigneeIds ?? [])
 
   const [titleError, setTitleError] = useState<string | null>(null)
   const [dueDateError, setDueDateError] = useState<string | null>(null)
@@ -99,6 +103,7 @@ export function TaskForm({
         priority,
         due_date: dueDate || null,
         labelIds,
+        assigneeIds,
       }),
     )
   }
@@ -188,6 +193,8 @@ export function TaskForm({
           )}
         </div>
       </div>
+
+      <AssigneePicker members={members} selectedIds={assigneeIds} onChange={setAssigneeIds} />
 
       <LabelPicker
         labels={labels}

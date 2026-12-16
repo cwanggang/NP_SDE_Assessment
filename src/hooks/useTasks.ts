@@ -1,7 +1,14 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import type { TaskStatus } from '../lib/constants'
 import { planMove, positionAtEnd } from '../lib/position'
-import { fetchTasks, insertTask, removeTask, saveTask, saveTaskLabels } from '../lib/taskApi'
+import {
+  fetchTasks,
+  insertTask,
+  removeTask,
+  saveTask,
+  saveTaskAssignees,
+  saveTaskLabels,
+} from '../lib/taskApi'
 import type { TaskRow, TaskUpdate } from '../types/database'
 import type { Task, TaskDraft } from '../types/task'
 import { useLoad } from './useLoad'
@@ -59,22 +66,33 @@ export function useTasks() {
 
   /**
    * Adds a task to the end of its column. Rejects if it couldn't be saved. If
-   * only its labels fail, the task still exists, so that's reported instead:
-   * rejecting would invite a retry that creates it twice.
+   * only its labels or assignees fail, the task still exists, so that's
+   * reported instead: rejecting would invite a retry that creates it twice.
    */
   const createTask = useCallback(
-    async ({ labelIds, ...fields }: TaskDraft) => {
+    async ({ labelIds, assigneeIds, ...fields }: TaskDraft) => {
       const row = await insertTask({ ...fields, position: endOfColumn(fields.status) })
 
-      let savedLabelIds = labelIds
-      try {
-        await saveTaskLabels(row.id, [], labelIds)
-      } catch (error) {
-        console.error('Adding labels failed:', error)
-        savedLabelIds = []
-        setActionError(`Created “${row.title}”, but couldn't add its labels. Open it to try again.`)
+      const [labels, assignees] = await Promise.allSettled([
+        saveTaskLabels(row.id, [], labelIds),
+        saveTaskAssignees(row.id, [], assigneeIds),
+      ])
+      const failed: string[] = []
+      if (labels.status === 'rejected') failed.push('labels')
+      if (assignees.status === 'rejected') failed.push('assignees')
+      if (failed.length > 0) {
+        console.error('Adding to the new task failed:', labels, assignees)
+        setActionError(
+          `Created “${row.title}”, but couldn't add its ${failed.join(' or ')}. Open it to try again.`,
+        )
       }
-      setTasks((current) => [...current, { ...row, labelIds: savedLabelIds }])
+
+      const task: Task = {
+        ...row,
+        labelIds: labels.status === 'fulfilled' ? labelIds : [],
+        assigneeIds: assignees.status === 'fulfilled' ? assigneeIds : [],
+      }
+      setTasks((current) => [...current, task])
     },
     [endOfColumn, setTasks],
   )
@@ -85,7 +103,7 @@ export function useTasks() {
    * Rejects if it couldn't all be saved. Trying again is safe.
    */
   const updateTask = useCallback(
-    async (id: string, { labelIds, ...fields }: Partial<TaskDraft>) => {
+    async (id: string, { labelIds, assigneeIds, ...fields }: Partial<TaskDraft>) => {
       const patch = (changes: Partial<Task>) =>
         setTasks((current) =>
           current.map((task) => (task.id === id ? { ...task, ...changes } : task)),
@@ -101,10 +119,14 @@ export function useTasks() {
           if (pending) pending.saved = { status: row.status, position: row.position }
           patch(row)
         }
+        const before = tasks.find((task) => task.id === id)
         if (labelIds) {
-          const before = tasks.find((task) => task.id === id)?.labelIds ?? []
-          await saveTaskLabels(id, before, labelIds)
+          await saveTaskLabels(id, before?.labelIds ?? [], labelIds)
           patch({ labelIds })
+        }
+        if (assigneeIds) {
+          await saveTaskAssignees(id, before?.assigneeIds ?? [], assigneeIds)
+          patch({ assigneeIds })
         }
       })
     },

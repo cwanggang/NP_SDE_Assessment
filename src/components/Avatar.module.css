@@ -1,0 +1,27 @@
+.avatar,
+.more {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--avatar-size);
+  height: var(--avatar-size);
+  border-radius: var(--radius);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}
+
+.avatar {
+  color: var(--color-on-palette);
+}
+
+.more {
+  border: var(--border);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+}
+
+.group {
+  display: flex;
+  gap: var(--space-1);
+}

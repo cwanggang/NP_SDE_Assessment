@@ -10,14 +10,15 @@ import { getSupabase } from './supabase'
 export async function fetchTasks(): Promise<Task[]> {
   const { data, error } = await getSupabase()
     .from('tasks')
-    .select('*, task_labels(label_id)')
+    .select('*, task_labels(label_id), task_assignees(member_id)')
     .order('position')
     .order('created_at')
   if (error) throw error
 
-  return data.map(({ task_labels, ...row }) => ({
+  return data.map(({ task_labels, task_assignees, ...row }) => ({
     ...row,
     labelIds: task_labels.map((link) => link.label_id),
+    assigneeIds: task_assignees.map((link) => link.member_id),
   }))
 }
 
@@ -43,14 +44,20 @@ export async function removeTask(id: string): Promise<void> {
   if (error) throw error
 }
 
+function diff(before: string[], after: string[]) {
+  return {
+    added: after.filter((id) => !before.includes(id)),
+    removed: before.filter((id) => !after.includes(id)),
+  }
+}
+
 /** Adds and removes only what changed. Safe to repeat if it fails partway. */
 export async function saveTaskLabels(
   taskId: string,
   before: string[],
   after: string[],
 ): Promise<void> {
-  const added = after.filter((id) => !before.includes(id))
-  const removed = before.filter((id) => !after.includes(id))
+  const { added, removed } = diff(before, after)
 
   if (added.length > 0) {
     const { error } = await getSupabase()
@@ -67,6 +74,33 @@ export async function saveTaskLabels(
       .delete()
       .eq('task_id', taskId)
       .in('label_id', removed)
+    if (error) throw error
+  }
+}
+
+/** Adds and removes only what changed. Safe to repeat if it fails partway. */
+export async function saveTaskAssignees(
+  taskId: string,
+  before: string[],
+  after: string[],
+): Promise<void> {
+  const { added, removed } = diff(before, after)
+
+  if (added.length > 0) {
+    const { error } = await getSupabase()
+      .from('task_assignees')
+      .upsert(
+        added.map((memberId) => ({ task_id: taskId, member_id: memberId })),
+        { onConflict: 'task_id,member_id', ignoreDuplicates: true },
+      )
+    if (error) throw error
+  }
+  if (removed.length > 0) {
+    const { error } = await getSupabase()
+      .from('task_assignees')
+      .delete()
+      .eq('task_id', taskId)
+      .in('member_id', removed)
     if (error) throw error
   }
 }

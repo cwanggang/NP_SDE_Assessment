@@ -32,11 +32,22 @@
   font-size: var(--font-size-sm);
 }
 
+.footer {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
 .labels {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
-  margin-top: var(--space-2);
+  min-width: 0;
+}
+
+.assignees {
+  margin-left: auto;
 }
 
 .labels li {
