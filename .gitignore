@@ -1,0 +1,14 @@
+node_modules
+dist
+*.tsbuildinfo
+*.log
+
+# Environment files (only .env.example is committed)
+.env
+.env.local
+.env*.local
+
+.vercel
+.DS_Store
+.vscode/*
+.idea
