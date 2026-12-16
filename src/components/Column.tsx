@@ -1,9 +1,9 @@
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { useId } from 'react'
 import type { TaskStatus } from '../lib/constants'
 import type { TaskRow } from '../types/database'
 import styles from './Column.module.css'
+import { ColumnFrame } from './ColumnFrame'
 import { SortableTaskCard } from './SortableTaskCard'
 
 interface ColumnProps {
@@ -14,24 +14,24 @@ interface ColumnProps {
 }
 
 export function Column({ status, title, tasks, onOpenTask }: ColumnProps) {
-  const headingId = useId()
   // Makes the whole column a drop target, so cards can go into empty ones.
   const { setNodeRef } = useDroppable({ id: status })
 
   return (
-    <section ref={setNodeRef} className={styles.column} aria-labelledby={headingId}>
-      <h2 id={headingId} className={styles.title}>
-        {title}
-      </h2>
+    <ColumnFrame ref={setNodeRef} title={title}>
       <SortableContext items={tasks} strategy={verticalListSortingStrategy}>
-        <ul className={styles.list}>
-          {tasks.map((task) => (
-            <li key={task.id}>
-              <SortableTaskCard task={task} onOpen={onOpenTask} />
-            </li>
-          ))}
-        </ul>
+        {tasks.length === 0 ? (
+          <p className={styles.note}>No tasks</p>
+        ) : (
+          <ul className={styles.list}>
+            {tasks.map((task) => (
+              <li key={task.id}>
+                <SortableTaskCard task={task} onOpen={onOpenTask} />
+              </li>
+            ))}
+          </ul>
+        )}
       </SortableContext>
-    </section>
+    </ColumnFrame>
   )
 }

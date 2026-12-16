@@ -1,0 +1,16 @@
+/* Shared by the empty and error states. */
+.notice {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  padding: var(--space-5) var(--page-padding) 0;
+}
+
+.title {
+  font-size: var(--font-size-lg);
+}
+
+.message {
+  margin-bottom: var(--space-2);
+  color: var(--color-text-muted);
+}

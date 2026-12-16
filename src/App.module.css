@@ -1,6 +1,0 @@
-.notice {
-  display: grid;
-  gap: var(--space-3);
-  justify-items: start;
-  padding: var(--space-5) var(--page-padding);
-}

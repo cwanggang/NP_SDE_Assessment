@@ -1,9 +1,11 @@
 import { useState } from 'react'
-import styles from './App.module.css'
 import { AppHeader } from './components/AppHeader'
 import { Board } from './components/Board'
 import { Dialog } from './components/Dialog'
+import { EmptyState } from './components/EmptyState'
 import { ErrorBanner } from './components/ErrorBanner'
+import { ErrorState } from './components/ErrorState'
+import { LoadingState } from './components/LoadingState'
 import { TaskForm } from './components/TaskForm'
 import { useSession } from './hooks/useSession'
 import { useTasks, type TaskDraft } from './hooks/useTasks'
@@ -14,7 +16,11 @@ export function App() {
   const { session, retry } = useSession()
 
   if (session.status === 'loading') return <LoadingPage />
-  if (session.status === 'error') return <ErrorPage message={session.message} onRetry={retry} />
+  if (session.status === 'error') {
+    return (
+      <ErrorPage title="Couldn't open your board" message={session.message} onRetry={retry} />
+    )
+  }
   return <BoardPage key={session.userId} />
 }
 
@@ -57,7 +63,17 @@ function BoardPage() {
   }
 
   if (status === 'loading') return <LoadingPage />
-  if (status === 'error') return <ErrorPage message="Couldn't load your tasks." onRetry={reload} />
+  if (status === 'error') {
+    return (
+      <ErrorPage
+        title="Couldn't load your tasks"
+        message="Check your connection and try again."
+        onRetry={reload}
+      />
+    )
+  }
+
+  const isEmpty = Object.values(tasksByStatus).every((column) => column.length === 0)
 
   return (
     <>
@@ -70,6 +86,7 @@ function BoardPage() {
       />
       <main>
         {moveError && <ErrorBanner message={moveError} onDismiss={dismissMoveError} />}
+        {isEmpty && <EmptyState onCreate={() => setCreating(true)} />}
         <Board tasksByStatus={tasksByStatus} onOpenTask={setEditing} onMoveTask={moveTask} />
       </main>
       {creating && (
@@ -97,25 +114,24 @@ function LoadingPage() {
     <>
       <AppHeader />
       <main>
-        <p className={styles.notice} role="status">
-          Loading your board…
-        </p>
+        <LoadingState />
       </main>
     </>
   )
 }
 
-function ErrorPage({ message, onRetry }: { message: string; onRetry: () => void }) {
+interface ErrorPageProps {
+  title: string
+  message: string
+  onRetry: () => void
+}
+
+function ErrorPage(props: ErrorPageProps) {
   return (
     <>
       <AppHeader />
       <main>
-        <div className={styles.notice} role="alert">
-          <p>{message}</p>
-          <button type="button" onClick={onRetry}>
-            Try again
-          </button>
-        </div>
+        <ErrorState {...props} />
       </main>
     </>
   )

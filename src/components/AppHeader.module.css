@@ -4,6 +4,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+  min-height: var(--header-min-height);
   padding: var(--space-5) var(--page-padding);
   border-bottom: var(--border);
 }

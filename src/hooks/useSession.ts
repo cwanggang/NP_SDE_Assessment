@@ -68,7 +68,7 @@ function describeError(error: unknown): string {
   if (error instanceof Error && error.message.startsWith('Supabase is not configured')) {
     return error.message
   }
-  return "Couldn't start your session. Check your connection and try again."
+  return "Check your connection and try again."
 }
 
 export function useSession() {
