@@ -1,14 +1,16 @@
 import { PRIORITY_LABELS } from '../lib/constants'
-import { formatDay } from '../lib/dates'
 import type { TaskRow } from '../types/database'
+import { DueDate } from './DueDate'
 import styles from './TaskCard.module.css'
 
 interface TaskCardProps {
   task: TaskRow
+  /** Today as YYYY-MM-DD, for working out what's overdue. */
+  today: string
   onOpen: (task: TaskRow) => void
 }
 
-export function TaskCard({ task, onOpen }: TaskCardProps) {
+export function TaskCard({ task, today, onOpen }: TaskCardProps) {
   return (
     <article className={styles.card}>
       <h3 className={styles.title}>
@@ -18,7 +20,7 @@ export function TaskCard({ task, onOpen }: TaskCardProps) {
       </h3>
       <p className={styles.meta}>
         <span>{PRIORITY_LABELS[task.priority]} priority</span>
-        {task.due_date && <time dateTime={task.due_date}>Due {formatDay(task.due_date)}</time>}
+        <DueDate task={task} today={today} />
       </p>
     </article>
   )

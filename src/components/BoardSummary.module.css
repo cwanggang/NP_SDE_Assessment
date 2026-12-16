@@ -1,0 +1,9 @@
+.summary {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.overdue {
+  color: var(--color-danger);
+  font-weight: var(--font-weight-medium);
+}

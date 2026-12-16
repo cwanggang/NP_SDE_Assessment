@@ -63,7 +63,8 @@
 
   /* Layout */
   --page-padding: var(--space-6);
-  --header-min-height: 5.75rem;
+  --header-min-height: 6.25rem;
+  --search-width: 18rem;
   --column-min-width: 17rem;
   --column-min-height: 24rem;
   --column-gap: var(--space-4);

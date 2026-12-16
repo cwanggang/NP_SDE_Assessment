@@ -6,11 +6,12 @@ import { TaskCard } from './TaskCard'
 
 interface SortableTaskCardProps {
   task: TaskRow
+  today: string
   onOpen: (task: TaskRow) => void
 }
 
 /** A card that can be picked up anywhere on its surface, or from the keyboard. */
-export function SortableTaskCard({ task, onOpen }: SortableTaskCardProps) {
+export function SortableTaskCard({ task, today, onOpen }: SortableTaskCardProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: task.id,
     // Not role="button": the card contains a real button that opens the task.
@@ -26,7 +27,7 @@ export function SortableTaskCard({ task, onOpen }: SortableTaskCardProps) {
       {...listeners}
       aria-label={task.title}
     >
-      <TaskCard task={task} onOpen={onOpen} />
+      <TaskCard task={task} today={today} onOpen={onOpen} />
     </div>
   )
 }

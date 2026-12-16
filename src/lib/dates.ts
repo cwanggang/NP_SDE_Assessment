@@ -20,3 +20,18 @@ export function formatDay(value: string): string {
   const isThisYear = date.getFullYear() === new Date().getFullYear()
   return (isThisYear ? dayFormat : dayWithYearFormat).format(date)
 }
+
+/** The local calendar day as YYYY-MM-DD, matching how due dates are stored. */
+export function toDayString(date: Date): string {
+  const year = String(date.getFullYear()).padStart(4, '0')
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+/** Days from one YYYY-MM-DD date to another. Negative if `to` is earlier. */
+export function daysBetween(from: string, to: string): number {
+  // Rounded, because a day is 23 or 25 hours long when the clocks change.
+  const milliseconds = parseLocalDate(to).getTime() - parseLocalDate(from).getTime()
+  return Math.round(milliseconds / (24 * 60 * 60 * 1000))
+}

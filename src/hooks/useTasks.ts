@@ -14,6 +14,15 @@ export type TaskDraft = Pick<
 
 export type TasksByStatus = Record<TaskStatus, TaskRow[]>
 
+/**
+ * The tasks a card was dropped between, or null where there isn't one. While
+ * filtering these are the visible ones, so hidden tasks may sit between them.
+ */
+export interface Neighbors {
+  above: string | null
+  below: string | null
+}
+
 /** Where a task sits on the board. */
 type Placement = Pick<TaskRow, 'status' | 'position'>
 
@@ -157,17 +166,21 @@ export function useTasks() {
   }, [])
 
   /**
-   * Moves a task to directly below `afterId`, or to the top of the column if
-   * that's null. Shows the result immediately, then saves it. If saving fails,
-   * only the tasks in this move go back to where the database has them.
+   * Moves a task directly below the card above it, or directly above the card
+   * below it if it was dropped first, or to the end if it has no neighbors.
+   * Shows the result immediately, then saves it. If saving fails, only the
+   * tasks in this move go back to where the database has them.
    */
   const moveTask = useCallback(
-    (id: string, column: TaskStatus, afterId: string | null) => {
+    (id: string, column: TaskStatus, { above, below }: Neighbors) => {
       const moved = tasks.find((task) => task.id === id)
       if (!moved) return
 
       const others = tasksByStatus[column].filter((task) => task.id !== id)
-      const index = others.findIndex((task) => task.id === afterId) + 1
+      const indexOf = (neighborId: string) => others.findIndex((task) => task.id === neighborId)
+      let index = others.length
+      if (above) index = indexOf(above) + 1
+      else if (below) index = Math.max(indexOf(below), 0)
       const updates = planMove(others, id, index).map((update) => ({
         id: update.id,
         placement: { status: column, position: update.position },

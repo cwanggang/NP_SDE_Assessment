@@ -9,11 +9,14 @@ import { TaskCard } from './TaskCard'
 
 interface BoardProps {
   tasksByStatus: TasksByStatus
+  /** Shown in columns that have no tasks. */
+  emptyText: string
+  today: string
   onOpenTask: (task: TaskRow) => void
   onMoveTask: MoveTask
 }
 
-export function Board({ tasksByStatus, onOpenTask, onMoveTask }: BoardProps) {
+export function Board({ tasksByStatus, emptyText, today, onOpenTask, onMoveTask }: BoardProps) {
   const { columns, activeTask, contextProps } = useBoardDrag(tasksByStatus, onMoveTask)
 
   return (
@@ -25,12 +28,14 @@ export function Board({ tasksByStatus, onOpenTask, onMoveTask }: BoardProps) {
             status={status}
             title={STATUS_LABELS[status]}
             tasks={columns[status]}
+            emptyText={emptyText}
+            today={today}
             onOpenTask={onOpenTask}
           />
         ))}
       </div>
       <DragOverlay dropAnimation={null}>
-        {activeTask && <TaskCard task={activeTask} onOpen={onOpenTask} />}
+        {activeTask && <TaskCard task={activeTask} today={today} onOpen={onOpenTask} />}
       </DragOverlay>
     </DndContext>
   )

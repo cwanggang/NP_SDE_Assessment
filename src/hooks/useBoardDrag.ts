@@ -18,11 +18,11 @@ import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { STATUS_LABELS, TASK_STATUSES, type TaskStatus } from '../lib/constants'
 import type { TaskRow } from '../types/database'
-import type { TasksByStatus } from './useTasks'
+import type { Neighbors, TasksByStatus } from './useTasks'
 
 type TaskIds = Record<TaskStatus, string[]>
 
-export type MoveTask = (id: string, column: TaskStatus, afterId: string | null) => void
+export type MoveTask = (id: string, column: TaskStatus, neighbors: Neighbors) => void
 
 function isColumnId(id: UniqueIdentifier): id is TaskStatus {
   return TASK_STATUSES.some((status) => status === id)
@@ -149,7 +149,10 @@ export function useBoardDrag(tasksByStatus: TasksByStatus, onMove: MoveTask) {
     const index = order.indexOf(id)
 
     if (tasksByStatus[column].findIndex((task) => task.id === id) === index) return
-    onMove(id, column, order[index - 1] ?? null)
+    onMove(id, column, {
+      above: order[index - 1] ?? null,
+      below: order[index + 1] ?? null,
+    })
   }
 
   const columns = useMemo(() => {
