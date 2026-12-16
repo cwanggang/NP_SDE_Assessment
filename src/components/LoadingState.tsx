@@ -13,7 +13,7 @@ export function LoadingState() {
         Loading your board…
       </p>
       <div aria-hidden="true">
-        <FilterBar filters={NO_FILTERS} onChange={() => undefined} disabled />
+        <FilterBar filters={NO_FILTERS} labels={[]} onChange={() => undefined} disabled />
         <div className={boardStyles.board}>
           {TASK_STATUSES.map((status) => (
             <ColumnFrame key={status} title={STATUS_LABELS[status]}>

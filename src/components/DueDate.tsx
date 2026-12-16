@@ -1,9 +1,9 @@
 import { describeDueDate, getDueState, type DueState } from '../lib/dueDates'
-import type { TaskRow } from '../types/database'
+import type { Task } from '../types/task'
 import styles from './DueDate.module.css'
 
 interface DueDateProps {
-  task: TaskRow
+  task: Task
   today: string
 }
 

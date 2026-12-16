@@ -10,13 +10,14 @@ import { FilterBar } from './components/FilterBar'
 import { LoadingState } from './components/LoadingState'
 import { NoMatchesState } from './components/NoMatchesState'
 import { TaskForm } from './components/TaskForm'
+import { useLabels } from './hooks/useLabels'
 import { useSession } from './hooks/useSession'
-import { useTasks, type TaskDraft } from './hooks/useTasks'
+import { useTasks } from './hooks/useTasks'
 import { useToday } from './hooks/useToday'
 import { isFiltering, matchesFilters, NO_FILTERS } from './lib/filters'
 import { summarize } from './lib/summary'
 import { changedFields } from './lib/taskChanges'
-import type { TaskRow } from './types/database'
+import type { Task, TaskDraft } from './types/task'
 
 export function App() {
   const { session, retry } = useSession()
@@ -40,14 +41,15 @@ function BoardPage() {
     updateTask,
     deleteTask,
     moveTask,
-    moveError,
-    dismissMoveError,
+    actionError,
+    dismissActionError,
   } = useTasks()
+  const { labels, createLabel, deleteLabel, ...labelsLoad } = useLabels()
   const today = useToday()
   const [filters, setFilters] = useState(NO_FILTERS)
   const [creating, setCreating] = useState(false)
   // A snapshot from when the form opened, used to work out what was edited.
-  const [editing, setEditing] = useState<TaskRow | null>(null)
+  const [editing, setEditing] = useState<Task | null>(null)
 
   const allTasks = useMemo(() => Object.values(tasksByStatus).flat(), [tasksByStatus])
   const visibleByStatus = useMemo(
@@ -72,30 +74,43 @@ function BoardPage() {
     closeForm()
   }
 
-  async function handleEdit(original: TaskRow, draft: TaskDraft) {
+  async function handleEdit(original: Task, draft: TaskDraft) {
     const changes = changedFields(original, draft)
     if (Object.keys(changes).length > 0) await updateTask(original.id, changes)
     closeForm()
   }
 
-  async function handleDelete(task: TaskRow) {
+  async function handleDelete(task: Task) {
     await deleteTask(task.id)
     closeForm()
   }
 
-  if (status === 'loading') return <LoadingPage />
-  if (status === 'error') {
+  async function handleDeleteLabel(id: string) {
+    await deleteLabel(id)
+    // A filter on a deleted label would hide tasks with no way to see why.
+    setFilters((current) => (current.labelId === id ? { ...current, labelId: null } : current))
+  }
+
+  function retryLoad() {
+    if (status === 'error') reload()
+    if (labelsLoad.status === 'error') labelsLoad.reload()
+  }
+
+  const loadStatuses = [status, labelsLoad.status]
+  if (loadStatuses.includes('error')) {
     return (
       <ErrorPage
         title="Couldn't load your tasks"
         message="Check your connection and try again."
-        onRetry={reload}
+        onRetry={retryLoad}
       />
     )
   }
+  if (loadStatuses.includes('loading')) return <LoadingPage />
 
   const isEmpty = allTasks.length === 0
   const filtering = isFiltering(filters)
+  const labelProps = { labels, onCreateLabel: createLabel, onDeleteLabel: handleDeleteLabel }
   const visibleCount = Object.values(visibleByStatus).flat().length
 
   return (
@@ -109,12 +124,13 @@ function BoardPage() {
         }
       />
       <main>
-        {moveError && <ErrorBanner message={moveError} onDismiss={dismissMoveError} />}
+        {actionError && <ErrorBanner message={actionError} onDismiss={dismissActionError} />}
         {isEmpty ? (
           <EmptyState onCreate={() => setCreating(true)} />
         ) : (
           <FilterBar
             filters={filters}
+            labels={labels}
             onChange={setFilters}
             resultText={`Showing ${visibleCount} of ${allTasks.length}`}
           />
@@ -125,7 +141,7 @@ function BoardPage() {
           <Board
             tasksByStatus={visibleByStatus}
             emptyText={filtering && !isEmpty ? 'No matching tasks' : 'No tasks'}
-            today={today}
+            cardContext={{ today, labels }}
             onOpenTask={setEditing}
             onMoveTask={moveTask}
           />
@@ -133,12 +149,18 @@ function BoardPage() {
       </main>
       {creating && (
         <Dialog title="New task" onClose={closeForm}>
-          <TaskForm submitLabel="Create task" onSubmit={handleCreate} onCancel={closeForm} />
+          <TaskForm
+            {...labelProps}
+            submitLabel="Create task"
+            onSubmit={handleCreate}
+            onCancel={closeForm}
+          />
         </Dialog>
       )}
       {editing && (
         <Dialog title="Edit task" onClose={closeForm}>
           <TaskForm
+            {...labelProps}
             task={editing}
             submitLabel="Save changes"
             onSubmit={(draft) => handleEdit(editing, draft)}

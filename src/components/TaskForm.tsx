@@ -1,5 +1,4 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
-import type { TaskDraft } from '../hooks/useTasks'
 import {
   PRIORITY_LABELS,
   STATUS_LABELS,
@@ -8,12 +7,17 @@ import {
   type TaskPriority,
   type TaskStatus,
 } from '../lib/constants'
-import type { TaskRow } from '../types/database'
+import type { LabelInsert, LabelRow } from '../types/database'
+import type { Task, TaskDraft } from '../types/task'
+import { LabelPicker } from './LabelPicker'
 import styles from './TaskForm.module.css'
 
 interface TaskFormProps {
   /** The task being edited. Leave out to start from a blank form. */
-  task?: TaskRow
+  task?: Task
+  labels: LabelRow[]
+  onCreateLabel: (label: LabelInsert) => Promise<LabelRow>
+  onDeleteLabel: (id: string) => Promise<void>
   submitLabel: string
   /** Should reject if saving fails. The form then stays open with its input. */
   onSubmit: (draft: TaskDraft) => Promise<void>
@@ -22,7 +26,16 @@ interface TaskFormProps {
   onDelete?: () => Promise<void>
 }
 
-export function TaskForm({ task, submitLabel, onSubmit, onCancel, onDelete }: TaskFormProps) {
+export function TaskForm({
+  task,
+  labels,
+  onCreateLabel,
+  onDeleteLabel,
+  submitLabel,
+  onSubmit,
+  onCancel,
+  onDelete,
+}: TaskFormProps) {
   const id = useId()
   const titleRef = useRef<HTMLInputElement>(null)
   const dueDateRef = useRef<HTMLInputElement>(null)
@@ -32,6 +45,7 @@ export function TaskForm({ task, submitLabel, onSubmit, onCancel, onDelete }: Ta
   const [status, setStatus] = useState<TaskStatus>(task?.status ?? 'todo')
   const [priority, setPriority] = useState<TaskPriority>(task?.priority ?? 'normal')
   const [dueDate, setDueDate] = useState(task?.due_date ?? '')
+  const [labelIds, setLabelIds] = useState(task?.labelIds ?? [])
 
   const [titleError, setTitleError] = useState<string | null>(null)
   const [dueDateError, setDueDateError] = useState<string | null>(null)
@@ -84,6 +98,7 @@ export function TaskForm({ task, submitLabel, onSubmit, onCancel, onDelete }: Ta
         status,
         priority,
         due_date: dueDate || null,
+        labelIds,
       }),
     )
   }
@@ -173,6 +188,14 @@ export function TaskForm({ task, submitLabel, onSubmit, onCancel, onDelete }: Ta
           )}
         </div>
       </div>
+
+      <LabelPicker
+        labels={labels}
+        selectedIds={labelIds}
+        onChange={setLabelIds}
+        onCreateLabel={onCreateLabel}
+        onDeleteLabel={onDeleteLabel}
+      />
 
       {saveError && (
         <p className={styles.error} role="alert">

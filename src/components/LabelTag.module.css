@@ -1,0 +1,10 @@
+.tag {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0 var(--space-1);
+  border: var(--border-width) solid currentcolor;
+  border-radius: var(--radius);
+  background: var(--color-card);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}

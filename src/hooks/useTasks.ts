@@ -1,18 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import type { TaskStatus } from '../lib/constants'
 import { planMove, positionAtEnd } from '../lib/position'
-import { getSupabase } from '../lib/supabase'
+import { fetchTasks, insertTask, removeTask, saveTask, saveTaskLabels } from '../lib/taskApi'
 import type { TaskRow, TaskUpdate } from '../types/database'
+import type { Task, TaskDraft } from '../types/task'
+import { useLoad } from './useLoad'
 
-type LoadStatus = 'loading' | 'ready' | 'error'
-
-/** The task fields a user can type in or choose. */
-export type TaskDraft = Pick<
-  TaskRow,
-  'title' | 'description' | 'status' | 'priority' | 'due_date'
->
-
-export type TasksByStatus = Record<TaskStatus, TaskRow[]>
+export type TasksByStatus = Record<TaskStatus, Task[]>
 
 /**
  * The tasks a card was dropped between, or null where there isn't one. While
@@ -32,29 +26,9 @@ interface PendingMove {
   count: number
 }
 
-async function fetchTasks(): Promise<TaskRow[]> {
-  // No user_id filter: RLS limits the result to the current user's rows.
-  const { data, error } = await getSupabase()
-    .from('tasks')
-    .select('*')
-    .order('position')
-    .order('created_at')
-  if (error) throw error
-  return data
-}
+const NO_TASKS: Task[] = []
 
-async function saveTask(id: string, update: TaskUpdate): Promise<TaskRow> {
-  const { data, error } = await getSupabase()
-    .from('tasks')
-    .update(update)
-    .eq('id', id)
-    .select()
-    .single()
-  if (error) throw error
-  return data
-}
-
-function groupByStatus(tasks: TaskRow[]): TasksByStatus {
+function groupByStatus(tasks: Task[]): TasksByStatus {
   const groups: TasksByStatus = { todo: [], in_progress: [], in_review: [], done: [] }
   for (const task of tasks) groups[task.status].push(task)
   for (const group of Object.values(groups)) group.sort((a, b) => a.position - b.position)
@@ -63,38 +37,11 @@ function groupByStatus(tasks: TaskRow[]): TasksByStatus {
 
 /** Loads and changes the current user's tasks. Call only once a session is ready. */
 export function useTasks() {
-  const [tasks, setTasks] = useState<TaskRow[]>([])
-  const [status, setStatus] = useState<LoadStatus>('loading')
-  const [attempt, setAttempt] = useState(0)
-  const [moveError, setMoveError] = useState<string | null>(null)
+  const { data: tasks, setData: setTasks, status, reload } = useLoad(fetchTasks, NO_TASKS)
+  const [actionError, setActionError] = useState<string | null>(null)
 
   const queueRef = useRef<Promise<unknown>>(Promise.resolve())
   const pendingMovesRef = useRef(new Map<string, PendingMove>())
-
-  useEffect(() => {
-    let active = true
-
-    fetchTasks().then(
-      (rows) => {
-        if (!active) return
-        setTasks(rows)
-        setStatus('ready')
-      },
-      (error: unknown) => {
-        console.error('Loading tasks failed:', error)
-        if (active) setStatus('error')
-      },
-    )
-
-    return () => {
-      active = false
-    }
-  }, [attempt])
-
-  const reload = useCallback(() => {
-    setStatus('loading')
-    setAttempt((current) => current + 1)
-  }, [])
 
   const tasksByStatus = useMemo(() => groupByStatus(tasks), [tasks])
 
@@ -110,50 +57,67 @@ export function useTasks() {
     [tasksByStatus],
   )
 
-  /** Adds a task to the end of its column. Rejects if it couldn't be saved. */
+  /**
+   * Adds a task to the end of its column. Rejects if it couldn't be saved. If
+   * only its labels fail, the task still exists, so that's reported instead:
+   * rejecting would invite a retry that creates it twice.
+   */
   const createTask = useCallback(
-    async (draft: TaskDraft) => {
-      const { data, error } = await getSupabase()
-        .from('tasks')
-        .insert({ ...draft, position: endOfColumn(draft.status) })
-        .select()
-        .single()
-      if (error) throw error
+    async ({ labelIds, ...fields }: TaskDraft) => {
+      const row = await insertTask({ ...fields, position: endOfColumn(fields.status) })
 
-      setTasks((current) => [...current, data])
+      let savedLabelIds = labelIds
+      try {
+        await saveTaskLabels(row.id, [], labelIds)
+      } catch (error) {
+        console.error('Adding labels failed:', error)
+        savedLabelIds = []
+        setActionError(`Created “${row.title}”, but couldn't add its labels. Open it to try again.`)
+      }
+      setTasks((current) => [...current, { ...row, labelIds: savedLabelIds }])
     },
-    [endOfColumn],
+    [endOfColumn, setTasks],
   )
 
   /**
-   * Saves only the given fields, so an edit can't undo a change made elsewhere
-   * to the rest of the task. A new status moves it to the end of that column.
-   * Rejects if it couldn't be saved.
+   * Saves only what's given, so an edit can't undo a change made elsewhere to
+   * the rest of the task. A new status moves it to the end of that column.
+   * Rejects if it couldn't all be saved. Trying again is safe.
    */
   const updateTask = useCallback(
-    async (id: string, changes: Partial<TaskDraft>) => {
-      const update: TaskUpdate = { ...changes }
-      if (changes.status) update.position = endOfColumn(changes.status)
+    async (id: string, { labelIds, ...fields }: Partial<TaskDraft>) => {
+      const patch = (changes: Partial<Task>) =>
+        setTasks((current) =>
+          current.map((task) => (task.id === id ? { ...task, ...changes } : task)),
+        )
 
-      const saved = await enqueue(() => saveTask(id, update))
+      await enqueue(async () => {
+        if (Object.keys(fields).length > 0) {
+          const update: TaskUpdate = { ...fields }
+          if (fields.status) update.position = endOfColumn(fields.status)
+          const row = await saveTask(id, update)
 
-      const pending = pendingMovesRef.current.get(id)
-      if (pending) pending.saved = { status: saved.status, position: saved.position }
-      setTasks((current) => current.map((task) => (task.id === id ? saved : task)))
+          const pending = pendingMovesRef.current.get(id)
+          if (pending) pending.saved = { status: row.status, position: row.position }
+          patch(row)
+        }
+        if (labelIds) {
+          const before = tasks.find((task) => task.id === id)?.labelIds ?? []
+          await saveTaskLabels(id, before, labelIds)
+          patch({ labelIds })
+        }
+      })
     },
-    [endOfColumn, enqueue],
+    [endOfColumn, enqueue, setTasks, tasks],
   )
 
   /** Deletes a task. Rejects if it couldn't be deleted. */
   const deleteTask = useCallback(
     async (id: string) => {
-      await enqueue(async () => {
-        const { error } = await getSupabase().from('tasks').delete().eq('id', id)
-        if (error) throw error
-      })
+      await enqueue(() => removeTask(id))
       setTasks((current) => current.filter((task) => task.id !== id))
     },
-    [enqueue],
+    [enqueue, setTasks],
   )
 
   const place = useCallback((placements: Map<string, Placement>) => {
@@ -163,7 +127,7 @@ export function useTasks() {
         return placement ? { ...task, ...placement } : task
       }),
     )
-  }, [])
+  }, [setTasks])
 
   /**
    * Moves a task directly below the card above it, or directly above the card
@@ -199,7 +163,7 @@ export function useTasks() {
         }
       }
 
-      setMoveError(null)
+      setActionError(null)
       place(new Map(updates.map((update) => [update.id, update.placement])))
 
       enqueue(async () => {
@@ -227,14 +191,14 @@ export function useTasks() {
         }
         place(settled)
         if (failed && settled.has(id)) {
-          setMoveError(`Couldn't move “${moved.title}”. Check your connection and try again.`)
+          setActionError(`Couldn't move “${moved.title}”. Check your connection and try again.`)
         }
       })
     },
     [enqueue, place, tasks, tasksByStatus],
   )
 
-  const dismissMoveError = useCallback(() => setMoveError(null), [])
+  const dismissActionError = useCallback(() => setActionError(null), [])
 
   return {
     tasksByStatus,
@@ -244,7 +208,7 @@ export function useTasks() {
     updateTask,
     deleteTask,
     moveTask,
-    moveError,
-    dismissMoveError,
+    actionError,
+    dismissActionError,
   }
 }

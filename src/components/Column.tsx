@@ -1,22 +1,23 @@
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import type { TaskStatus } from '../lib/constants'
-import type { TaskRow } from '../types/database'
+import type { Task } from '../types/task'
 import styles from './Column.module.css'
 import { ColumnFrame } from './ColumnFrame'
 import { SortableTaskCard } from './SortableTaskCard'
+import type { CardContext } from './TaskCard'
 
 interface ColumnProps {
   status: TaskStatus
   title: string
-  tasks: TaskRow[]
+  tasks: Task[]
   /** Shown when the column has no tasks. */
   emptyText: string
-  today: string
-  onOpenTask: (task: TaskRow) => void
+  cardContext: CardContext
+  onOpenTask: (task: Task) => void
 }
 
-export function Column({ status, title, tasks, emptyText, today, onOpenTask }: ColumnProps) {
+export function Column({ status, title, tasks, emptyText, cardContext, onOpenTask }: ColumnProps) {
   // Makes the whole column a drop target, so cards can go into empty ones.
   const { setNodeRef } = useDroppable({ id: status })
 
@@ -29,7 +30,7 @@ export function Column({ status, title, tasks, emptyText, today, onOpenTask }: C
           <ul className={styles.list}>
             {tasks.map((task) => (
               <li key={task.id}>
-                <SortableTaskCard task={task} today={today} onOpen={onOpenTask} />
+                <SortableTaskCard task={task} context={cardContext} onOpen={onOpenTask} />
               </li>
             ))}
           </ul>

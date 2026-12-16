@@ -65,11 +65,14 @@
   --page-padding: var(--space-6);
   --header-min-height: 6.25rem;
   --search-width: 18rem;
+  --select-max-width: 14rem;
   --column-min-width: 17rem;
   --column-min-height: 24rem;
   --column-gap: var(--space-4);
   --dialog-width: 32rem;
   --textarea-min-height: 6rem;
+  --picker-max-height: 10rem;
+  --swatch-size: 1.25rem;
   --field-min-width: 8.5rem;
   --opacity-disabled: 0.55;
   --opacity-drag-placeholder: 0.4;
@@ -107,6 +110,7 @@ ol {
 }
 
 body {
+  accent-color: var(--color-accent);
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-family);

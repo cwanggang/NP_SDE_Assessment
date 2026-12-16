@@ -17,7 +17,7 @@ import {
 import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { STATUS_LABELS, TASK_STATUSES, type TaskStatus } from '../lib/constants'
-import type { TaskRow } from '../types/database'
+import type { Task } from '../types/task'
 import type { Neighbors, TasksByStatus } from './useTasks'
 
 type TaskIds = Record<TaskStatus, string[]>
@@ -157,7 +157,7 @@ export function useBoardDrag(tasksByStatus: TasksByStatus, onMove: MoveTask) {
 
   const columns = useMemo(() => {
     const toTasks = (status: TaskStatus) =>
-      ids[status].flatMap((id): TaskRow[] => {
+      ids[status].flatMap((id): Task[] => {
         const task = tasksById.get(id)
         return task ? [task] : []
       })

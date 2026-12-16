@@ -1,16 +1,26 @@
 import { PRIORITY_LABELS } from '../lib/constants'
-import type { TaskRow } from '../types/database'
+import type { LabelRow } from '../types/database'
+import type { Task } from '../types/task'
 import { DueDate } from './DueDate'
+import { LabelTag } from './LabelTag'
 import styles from './TaskCard.module.css'
 
-interface TaskCardProps {
-  task: TaskRow
+/** Board-wide data that every card needs. */
+export interface CardContext {
   /** Today as YYYY-MM-DD, for working out what's overdue. */
   today: string
-  onOpen: (task: TaskRow) => void
+  labels: LabelRow[]
 }
 
-export function TaskCard({ task, today, onOpen }: TaskCardProps) {
+interface TaskCardProps {
+  task: Task
+  context: CardContext
+  onOpen: (task: Task) => void
+}
+
+export function TaskCard({ task, context, onOpen }: TaskCardProps) {
+  const labels = context.labels.filter((label) => task.labelIds.includes(label.id))
+
   return (
     <article className={styles.card}>
       <h3 className={styles.title}>
@@ -20,8 +30,17 @@ export function TaskCard({ task, today, onOpen }: TaskCardProps) {
       </h3>
       <p className={styles.meta}>
         <span>{PRIORITY_LABELS[task.priority]} priority</span>
-        <DueDate task={task} today={today} />
+        <DueDate task={task} today={context.today} />
       </p>
+      {labels.length > 0 && (
+        <ul className={styles.labels} aria-label="Labels">
+          {labels.map((label) => (
+            <li key={label.id}>
+              <LabelTag label={label} />
+            </li>
+          ))}
+        </ul>
+      )}
     </article>
   )
 }

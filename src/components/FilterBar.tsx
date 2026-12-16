@@ -1,17 +1,25 @@
 import { useRef } from 'react'
 import { PRIORITY_LABELS, TASK_PRIORITIES, type TaskPriority } from '../lib/constants'
 import { isFiltering, NO_FILTERS, type TaskFilters } from '../lib/filters'
+import type { LabelRow } from '../types/database'
 import styles from './FilterBar.module.css'
 
 interface FilterBarProps {
   filters: TaskFilters
+  labels: LabelRow[]
   onChange: (filters: TaskFilters) => void
   /** For example "Showing 3 of 12". Only shown while filtering. */
   resultText?: string
   disabled?: boolean
 }
 
-export function FilterBar({ filters, onChange, resultText, disabled = false }: FilterBarProps) {
+export function FilterBar({
+  filters,
+  labels,
+  onChange,
+  resultText,
+  disabled = false,
+}: FilterBarProps) {
   const searchRef = useRef<HTMLInputElement>(null)
   const active = isFiltering(filters)
 
@@ -34,6 +42,7 @@ export function FilterBar({ filters, onChange, resultText, disabled = false }: F
         disabled={disabled}
       />
       <select
+        className={styles.select}
         aria-label="Filter by priority"
         value={filters.priority ?? ''}
         onChange={(event) =>
@@ -48,6 +57,22 @@ export function FilterBar({ filters, onChange, resultText, disabled = false }: F
           </option>
         ))}
       </select>
+      {labels.length > 0 && (
+        <select
+          className={styles.select}
+          aria-label="Filter by label"
+          value={filters.labelId ?? ''}
+          onChange={(event) => onChange({ ...filters, labelId: event.target.value || null })}
+          disabled={disabled}
+        >
+          <option value="">All labels</option>
+          {labels.map((label) => (
+            <option key={label.id} value={label.id}>
+              {label.name}
+            </option>
+          ))}
+        </select>
+      )}
       {active && (
         <button type="button" onClick={clear}>
           Clear
