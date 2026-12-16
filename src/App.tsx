@@ -9,6 +9,7 @@ import { ErrorState } from './components/ErrorState'
 import { FilterBar } from './components/FilterBar'
 import { LoadingState } from './components/LoadingState'
 import { NoMatchesState } from './components/NoMatchesState'
+import { TaskActivity } from './components/TaskActivity'
 import { TaskComments } from './components/TaskComments'
 import { TaskDetailPanel } from './components/TaskDetailPanel'
 import { TaskForm } from './components/TaskForm'
@@ -193,6 +194,7 @@ function BoardPage() {
             onDelete={() => handleDelete(openTask)}
           />
           <TaskComments taskId={openTask.id} />
+          <TaskActivity task={openTask} />
         </TaskDetailPanel>
       )}
     </>

@@ -3,8 +3,9 @@ import { useCallback, useEffect, useState } from 'react'
 export type LoadStatus = 'loading' | 'ready' | 'error'
 
 /**
- * Loads data on mount and keeps it in state. `load` must keep the same
- * identity between renders, or it will run again each time.
+ * Loads data on mount and keeps it in state. It loads again whenever `load` is
+ * a new function, so keep the same one between renders. The old data stays
+ * visible meanwhile.
  */
 export function useLoad<T>(load: () => Promise<T>, initial: T) {
   const [data, setData] = useState(initial)

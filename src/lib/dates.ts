@@ -45,3 +45,23 @@ const dateTimeFormat = new Intl.DateTimeFormat(undefined, {
 export function formatDateTime(timestamp: string): string {
   return dateTimeFormat.format(new Date(timestamp))
 }
+
+const relativeFormat = new Intl.RelativeTimeFormat('en', { numeric: 'always' })
+
+const RELATIVE_UNITS = [
+  { unit: 'year', seconds: 365 * 24 * 60 * 60 },
+  { unit: 'month', seconds: 30 * 24 * 60 * 60 },
+  { unit: 'day', seconds: 24 * 60 * 60 },
+  { unit: 'hour', seconds: 60 * 60 },
+  { unit: 'minute', seconds: 60 },
+] as const
+
+/** Formats a timestamp as "just now", "2 hours ago" or "1 day ago". */
+export function formatRelativeTime(timestamp: string, now: Date): string {
+  const elapsed = (now.getTime() - new Date(timestamp).getTime()) / 1000
+  for (const { unit, seconds } of RELATIVE_UNITS) {
+    if (elapsed >= seconds) return relativeFormat.format(-Math.floor(elapsed / seconds), unit)
+  }
+  // Also covers times slightly ahead, when this device's clock is behind.
+  return 'just now'
+}

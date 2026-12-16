@@ -80,6 +80,22 @@ export type CommentRow = {
 /** The database only accepts these two: the author and time can't be chosen. */
 export type CommentInsert = Pick<CommentRow, 'task_id' | 'body'>
 
+export type EditedField = 'title' | 'description' | 'priority' | 'due_date'
+
+/** Each event type has its own details. Only database triggers write these. */
+type ActivityEvent =
+  | { event_type: 'created'; details: { status?: TaskStatus } }
+  | { event_type: 'status_changed'; details: { from: TaskStatus; to: TaskStatus } }
+  | { event_type: 'edited'; details: { fields: EditedField[] } }
+  | { event_type: 'assigned' | 'unassigned'; details: { member_name: string } }
+
+export type ActivityRow = ActivityEvent & {
+  id: number
+  task_id: string
+  user_id: string
+  created_at: string
+}
+
 type Empty = { [key in never]: never }
 
 export type Database = {
@@ -153,6 +169,20 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: 'comments_task_fkey'
+            columns: ['task_id', 'user_id']
+            isOneToOne: false
+            referencedRelation: 'tasks'
+            referencedColumns: ['id', 'user_id']
+          },
+        ]
+      }
+      task_activity: {
+        Row: ActivityRow
+        Insert: Empty
+        Update: Empty
+        Relationships: [
+          {
+            foreignKeyName: 'task_activity_task_fkey'
             columns: ['task_id', 'user_id']
             isOneToOne: false
             referencedRelation: 'tasks'
