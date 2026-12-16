@@ -8,3 +8,7 @@ export const STATUS_LABELS: Record<TaskStatus, string> = {
   in_review: 'In Review',
   done: 'Done',
 }
+
+export const TASK_PRIORITIES = ['low', 'normal', 'high'] as const
+
+export type TaskPriority = (typeof TASK_PRIORITIES)[number]
