@@ -12,3 +12,9 @@ export const STATUS_LABELS: Record<TaskStatus, string> = {
 export const TASK_PRIORITIES = ['low', 'normal', 'high'] as const
 
 export type TaskPriority = (typeof TASK_PRIORITIES)[number]
+
+export const PRIORITY_LABELS: Record<TaskPriority, string> = {
+  low: 'Low',
+  normal: 'Normal',
+  high: 'High',
+}
