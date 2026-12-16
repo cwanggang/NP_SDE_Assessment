@@ -4,11 +4,13 @@ import styles from './Dialog.module.css'
 interface DialogProps {
   title: string
   onClose: () => void
+  /** "panel" fills the right side of the screen and has its own close button. */
+  variant?: 'center' | 'panel'
   children: ReactNode
 }
 
 /** A modal dialog that is open for as long as it's rendered. */
-export function Dialog({ title, onClose, children }: DialogProps) {
+export function Dialog({ title, onClose, variant = 'center', children }: DialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const openerRef = useRef<Element | null>(null)
   const titleId = useId()
@@ -27,10 +29,22 @@ export function Dialog({ title, onClose, children }: DialogProps) {
   }, [])
 
   return (
-    <dialog ref={dialogRef} className={styles.dialog} aria-labelledby={titleId} onClose={onClose}>
-      <h2 id={titleId} className={styles.title}>
-        {title}
-      </h2>
+    <dialog
+      ref={dialogRef}
+      className={`${styles.dialog} ${styles[variant]}`}
+      aria-labelledby={titleId}
+      onClose={onClose}
+    >
+      <div className={styles.header}>
+        <h2 id={titleId} className={styles.title}>
+          {title}
+        </h2>
+        {variant === 'panel' && (
+          <button type="button" onClick={onClose}>
+            Close
+          </button>
+        )}
+      </div>
       {children}
     </dialog>
   )

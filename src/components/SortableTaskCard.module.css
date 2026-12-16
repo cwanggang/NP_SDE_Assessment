@@ -1,5 +1,5 @@
 .handle {
-  cursor: grab;
+  cursor: pointer;
   touch-action: manipulation;
   /* Stops a long press from selecting text instead of picking up the card. */
   user-select: none;

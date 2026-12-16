@@ -9,6 +9,8 @@ import { ErrorState } from './components/ErrorState'
 import { FilterBar } from './components/FilterBar'
 import { LoadingState } from './components/LoadingState'
 import { NoMatchesState } from './components/NoMatchesState'
+import { TaskComments } from './components/TaskComments'
+import { TaskDetailPanel } from './components/TaskDetailPanel'
 import { TaskForm } from './components/TaskForm'
 import { TeamDialog } from './components/TeamDialog'
 import { useLabels } from './hooks/useLabels'
@@ -52,8 +54,8 @@ function BoardPage() {
   const [filters, setFilters] = useState(NO_FILTERS)
   const [managingTeam, setManagingTeam] = useState(false)
   const [creating, setCreating] = useState(false)
-  // A snapshot from when the form opened, used to work out what was edited.
-  const [editing, setEditing] = useState<Task | null>(null)
+  // The open task as last saved, used to work out what was edited since.
+  const [openTask, setOpenTask] = useState<Task | null>(null)
 
   const allTasks = useMemo(() => Object.values(tasksByStatus).flat(), [tasksByStatus])
   const visibleByStatus = useMemo(
@@ -66,33 +68,34 @@ function BoardPage() {
     [tasksByStatus, filters],
   )
 
-  function closeForm() {
-    setCreating(false)
-    setEditing(null)
-  }
-
   async function handleCreate(draft: TaskDraft) {
     await createTask(draft)
     // Otherwise the new task would be hidden, as if it hadn't been saved.
     if (!matchesFilters(draft, filters)) setFilters(NO_FILTERS)
-    closeForm()
+    setCreating(false)
   }
 
-  async function handleEdit(original: Task, draft: TaskDraft) {
-    const changes = changedFields(original, draft)
-    if (Object.keys(changes).length > 0) await updateTask(original.id, changes)
-    closeForm()
+  async function handleEdit(task: Task, draft: TaskDraft) {
+    const changes = changedFields(task, draft)
+    if (Object.keys(changes).length > 0) await updateTask(task.id, changes)
+    // Updates only if the same task is still open.
+    setOpenTask((current) => (current?.id === task.id ? { ...current, ...draft } : current))
   }
 
   async function handleDelete(task: Task) {
     await deleteTask(task.id)
-    closeForm()
+    setOpenTask(null)
   }
 
   async function handleDeleteLabel(id: string) {
     await deleteLabel(id)
     // A filter on a deleted label would hide tasks with no way to see why.
     setFilters((current) => (current.labelId === id ? { ...current, labelId: null } : current))
+    // It's already off the open task too, so that isn't an unsaved change.
+    setOpenTask(
+      (current) =>
+        current && { ...current, labelIds: current.labelIds.filter((labelId) => labelId !== id) },
+    )
   }
 
   function retryLoad() {
@@ -157,7 +160,7 @@ function BoardPage() {
             tasksByStatus={visibleByStatus}
             emptyText={filtering && !isEmpty ? 'No matching tasks' : 'No tasks'}
             cardContext={{ today, labels, members }}
-            onOpenTask={setEditing}
+            onOpenTask={setOpenTask}
             onMoveTask={moveTask}
           />
         )}
@@ -171,26 +174,26 @@ function BoardPage() {
         />
       )}
       {creating && (
-        <Dialog title="New task" onClose={closeForm}>
+        <Dialog title="New task" onClose={() => setCreating(false)}>
           <TaskForm
             {...formProps}
             submitLabel="Create task"
             onSubmit={handleCreate}
-            onCancel={closeForm}
+            onCancel={() => setCreating(false)}
           />
         </Dialog>
       )}
-      {editing && (
-        <Dialog title="Edit task" onClose={closeForm}>
+      {openTask && (
+        <TaskDetailPanel key={openTask.id} task={openTask} onClose={() => setOpenTask(null)}>
           <TaskForm
             {...formProps}
-            task={editing}
+            task={openTask}
             submitLabel="Save changes"
-            onSubmit={(draft) => handleEdit(editing, draft)}
-            onCancel={closeForm}
-            onDelete={() => handleDelete(editing)}
+            onSubmit={(draft) => handleEdit(openTask, draft)}
+            onDelete={() => handleDelete(openTask)}
           />
-        </Dialog>
+          <TaskComments taskId={openTask.id} />
+        </TaskDetailPanel>
       )}
     </>
   )

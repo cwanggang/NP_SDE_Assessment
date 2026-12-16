@@ -25,9 +25,10 @@ export function TaskCard({ task, context, onOpen }: TaskCardProps) {
   const assignees = context.members.filter((member) => task.assigneeIds.includes(member.id))
 
   return (
-    <article className={styles.card}>
+    // The title button covers keyboards: pressing it also counts as a click here.
+    <article className={styles.card} onClick={() => onOpen(task)}>
       <h3 className={styles.title}>
-        <button type="button" className={styles.open} onClick={() => onOpen(task)}>
+        <button type="button" className={styles.open}>
           {task.title}
         </button>
       </h3>

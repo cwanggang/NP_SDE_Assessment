@@ -69,6 +69,17 @@ export type TaskAssigneeRow = {
 
 export type TaskAssigneeInsert = Pick<TaskAssigneeRow, 'task_id' | 'member_id'>
 
+export type CommentRow = {
+  id: string
+  task_id: string
+  user_id: string
+  body: string
+  created_at: string
+}
+
+/** The database only accepts these two: the author and time can't be chosen. */
+export type CommentInsert = Pick<CommentRow, 'task_id' | 'body'>
+
 type Empty = { [key in never]: never }
 
 export type Database = {
@@ -131,6 +142,20 @@ export type Database = {
             columns: ['member_id', 'user_id']
             isOneToOne: false
             referencedRelation: 'team_members'
+            referencedColumns: ['id', 'user_id']
+          },
+        ]
+      }
+      comments: {
+        Row: CommentRow
+        Insert: CommentInsert
+        Update: Empty
+        Relationships: [
+          {
+            foreignKeyName: 'comments_task_fkey'
+            columns: ['task_id', 'user_id']
+            isOneToOne: false
+            referencedRelation: 'tasks'
             referencedColumns: ['id', 'user_id']
           },
         ]

@@ -71,6 +71,7 @@
   --column-min-height: 24rem;
   --column-gap: var(--space-4);
   --dialog-width: 32rem;
+  --panel-width: 34rem;
   --textarea-min-height: 6rem;
   --picker-max-height: 10rem;
   --swatch-size: 1.25rem;

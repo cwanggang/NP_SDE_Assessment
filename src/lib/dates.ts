@@ -35,3 +35,13 @@ export function daysBetween(from: string, to: string): number {
   const milliseconds = parseLocalDate(to).getTime() - parseLocalDate(from).getTime()
   return Math.round(milliseconds / (24 * 60 * 60 * 1000))
 }
+
+const dateTimeFormat = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+})
+
+/** Formats a timestamp in local time, such as "Dec 15, 2026, 3:42 PM". */
+export function formatDateTime(timestamp: string): string {
+  return dateTimeFormat.format(new Date(timestamp))
+}
