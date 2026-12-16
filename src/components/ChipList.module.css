@@ -1,0 +1,63 @@
+/* Choices shown as chips, where any number can be picked. */
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chip {
+  /* Keeps the hidden checkbox inside the chip. */
+  position: relative;
+  display: flex;
+  max-width: 100%;
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--color-card);
+}
+
+.chip:hover {
+  border-color: var(--color-border-strong);
+}
+
+/* The shadow doubles the border, without moving the chips around it. */
+.chip:has(:checked) {
+  border-color: var(--color-text);
+  box-shadow: inset 0 0 0 var(--border-width) var(--color-text);
+}
+
+.chip:has(input:focus-visible) {
+  outline: var(--focus-width) solid var(--color-accent);
+  outline-offset: var(--focus-offset);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: var(--chip-height);
+  padding: var(--space-1) var(--space-2);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.remove {
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+}
+
+.remove:hover:not(:disabled) {
+  color: var(--color-danger);
+}
+
+/* Takes the chip's place, on a line of its own. */
+.confirm {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}

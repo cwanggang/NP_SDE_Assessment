@@ -1,7 +1,7 @@
 import { DndContext, DragOverlay } from '@dnd-kit/core'
 import { useBoardDrag, type MoveTask } from '../hooks/useBoardDrag'
 import type { TasksByStatus } from '../hooks/useTasks'
-import { STATUS_LABELS, TASK_STATUSES } from '../lib/constants'
+import { TASK_STATUSES } from '../lib/constants'
 import type { Task } from '../types/task'
 import styles from './Board.module.css'
 import { Column } from './Column'
@@ -26,7 +26,6 @@ export function Board({ tasksByStatus, emptyText, cardContext, onOpenTask, onMov
           <Column
             key={status}
             status={status}
-            title={STATUS_LABELS[status]}
             tasks={columns[status]}
             emptyText={emptyText}
             cardContext={cardContext}

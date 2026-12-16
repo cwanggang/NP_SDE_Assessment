@@ -101,9 +101,16 @@ export function TaskForm({
   }
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit} noValidate>
-      <div className={styles.field}>
-        <label htmlFor={`${id}-title`}>Title</label>
+    <form
+      className={task ? `${styles.form} ${styles.detail}` : styles.form}
+      onSubmit={handleSubmit}
+      noValidate
+    >
+      <div className={`${styles.field} ${styles.title}`}>
+        {/* In the detail panel the title is large enough to speak for itself. */}
+        <label htmlFor={`${id}-title`} className={task && 'visually-hidden'}>
+          Title
+        </label>
         <input
           ref={titleRef}
           id={`${id}-title`}
@@ -119,18 +126,6 @@ export function TaskForm({
             {titleError}
           </p>
         )}
-      </div>
-
-      <div className={styles.field}>
-        <label htmlFor={`${id}-description`}>
-          Description <span className={styles.optional}>(optional)</span>
-        </label>
-        <textarea
-          id={`${id}-description`}
-          className={styles.description}
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-        />
       </div>
 
       <div className={styles.row}>
@@ -166,7 +161,7 @@ export function TaskForm({
 
         <div className={styles.field}>
           <label htmlFor={`${id}-due-date`}>
-            Due date <span className={styles.optional}>(optional)</span>
+            Due date {!task && <span className={styles.optional}>(optional)</span>}
           </label>
           <input
             ref={dueDateRef}
@@ -184,6 +179,18 @@ export function TaskForm({
             </p>
           )}
         </div>
+      </div>
+
+      <div className={styles.field}>
+        <label htmlFor={`${id}-description`}>
+          Description <span className={styles.optional}>(optional)</span>
+        </label>
+        <textarea
+          id={`${id}-description`}
+          className={styles.description}
+          value={description}
+          onChange={(event) => setDescription(event.target.value)}
+        />
       </div>
 
       <AssigneePicker members={members} selectedIds={assigneeIds} onChange={setAssigneeIds} />

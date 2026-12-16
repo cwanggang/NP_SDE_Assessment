@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
-import { AppHeader } from './components/AppHeader'
+import { AppShell } from './components/AppShell'
 import { Board } from './components/Board'
 import { BoardSummary } from './components/BoardSummary'
 import { Dialog } from './components/Dialog'
 import { EmptyState } from './components/EmptyState'
 import { ErrorBanner } from './components/ErrorBanner'
 import { ErrorState } from './components/ErrorState'
-import { FilterBar } from './components/FilterBar'
+import { FilterPanel } from './components/FilterPanel'
 import { LoadingState } from './components/LoadingState'
 import { NoMatchesState } from './components/NoMatchesState'
 import { TaskActivity } from './components/TaskActivity'
@@ -14,6 +14,7 @@ import { TaskComments } from './components/TaskComments'
 import { TaskDetailPanel } from './components/TaskDetailPanel'
 import { TaskForm } from './components/TaskForm'
 import { TeamDialog } from './components/TeamDialog'
+import { TeamSummary } from './components/TeamSummary'
 import { useLabels } from './hooks/useLabels'
 import { useSession } from './hooks/useSession'
 import { useTasks } from './hooks/useTasks'
@@ -129,31 +130,29 @@ function BoardPage() {
 
   return (
     <>
-      <AppHeader
+      <AppShell
         details={<BoardSummary summary={summarize(allTasks, today)} />}
-        actions={
+        action={
+          <button type="button" className="button-primary" onClick={() => setCreating(true)}>
+            New task
+          </button>
+        }
+        sidebar={
           <>
-            <button type="button" onClick={() => setManagingTeam(true)}>
-              Team
-            </button>
-            <button type="button" className="button-primary" onClick={() => setCreating(true)}>
-              New task
-            </button>
+            {!isEmpty && (
+              <FilterPanel
+                filters={filters}
+                labels={labels}
+                onChange={setFilters}
+                resultText={`Showing ${visibleCount} of ${allTasks.length}`}
+              />
+            )}
+            <TeamSummary members={members} onManage={() => setManagingTeam(true)} />
           </>
         }
-      />
-      <main>
+      >
         {actionError && <ErrorBanner message={actionError} onDismiss={dismissActionError} />}
-        {isEmpty ? (
-          <EmptyState onCreate={() => setCreating(true)} />
-        ) : (
-          <FilterBar
-            filters={filters}
-            labels={labels}
-            onChange={setFilters}
-            resultText={`Showing ${visibleCount} of ${allTasks.length}`}
-          />
-        )}
+        {isEmpty && <EmptyState onCreate={() => setCreating(true)} />}
         {!isEmpty && visibleCount === 0 ? (
           <NoMatchesState onClear={() => setFilters(NO_FILTERS)} />
         ) : (
@@ -165,7 +164,7 @@ function BoardPage() {
             onMoveTask={moveTask}
           />
         )}
-      </main>
+      </AppShell>
       {managingTeam && (
         <TeamDialog
           members={members}
@@ -201,14 +200,22 @@ function BoardPage() {
   )
 }
 
+/** Laid out like the real page, so little moves when the tasks arrive. */
 function LoadingPage() {
   return (
-    <>
-      <AppHeader />
-      <main>
-        <LoadingState />
-      </main>
-    </>
+    <AppShell
+      details={<BoardSummary />}
+      action={
+        <button type="button" className="button-primary" disabled>
+          New task
+        </button>
+      }
+      sidebar={
+        <FilterPanel filters={NO_FILTERS} labels={[]} onChange={() => undefined} disabled />
+      }
+    >
+      <LoadingState />
+    </AppShell>
   )
 }
 
@@ -220,11 +227,8 @@ interface ErrorPageProps {
 
 function ErrorPage(props: ErrorPageProps) {
   return (
-    <>
-      <AppHeader />
-      <main>
-        <ErrorState {...props} />
-      </main>
-    </>
+    <AppShell>
+      <ErrorState {...props} />
+    </AppShell>
   )
 }

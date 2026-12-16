@@ -1,7 +1,7 @@
 .dialog {
   padding: 0 var(--space-5) var(--space-5);
   border: var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background: var(--color-bg);
   color: var(--color-text);
   overflow-y: auto;
@@ -24,6 +24,7 @@
   max-height: none;
   margin: 0 0 0 auto;
   border-width: 0 0 0 var(--border-width);
+  border-radius: 0;
 }
 
 .header {
@@ -47,4 +48,9 @@
 
 .title {
   font-size: var(--font-size-lg);
+}
+
+/* Smaller than the task's own title below it. */
+.panel .title {
+  font-size: var(--font-size-md);
 }

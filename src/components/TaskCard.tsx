@@ -4,6 +4,7 @@ import type { Task } from '../types/task'
 import { AvatarGroup } from './AvatarGroup'
 import { DueDate } from './DueDate'
 import { LabelTag } from './LabelTag'
+import { PriorityIcon } from './PriorityIcon'
 import styles from './TaskCard.module.css'
 
 /** Board-wide data that every card needs. */
@@ -33,7 +34,11 @@ export function TaskCard({ task, context, onOpen }: TaskCardProps) {
         </button>
       </h3>
       <p className={styles.meta}>
-        <span>{PRIORITY_LABELS[task.priority]} priority</span>
+        <span className={styles.priority}>
+          <PriorityIcon priority={task.priority} />
+          {PRIORITY_LABELS[task.priority]}
+          <span className="visually-hidden"> priority</span>
+        </span>
         <DueDate task={task} today={context.today} />
       </p>
       {(labels.length > 0 || assignees.length > 0) && (

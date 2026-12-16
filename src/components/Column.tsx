@@ -9,7 +9,6 @@ import type { CardContext } from './TaskCard'
 
 interface ColumnProps {
   status: TaskStatus
-  title: string
   tasks: Task[]
   /** Shown when the column has no tasks. */
   emptyText: string
@@ -17,12 +16,12 @@ interface ColumnProps {
   onOpenTask: (task: Task) => void
 }
 
-export function Column({ status, title, tasks, emptyText, cardContext, onOpenTask }: ColumnProps) {
+export function Column({ status, tasks, emptyText, cardContext, onOpenTask }: ColumnProps) {
   // Makes the whole column a drop target, so cards can go into empty ones.
   const { setNodeRef } = useDroppable({ id: status })
 
   return (
-    <ColumnFrame ref={setNodeRef} title={title}>
+    <ColumnFrame ref={setNodeRef} status={status} count={tasks.length}>
       <SortableContext items={tasks} strategy={verticalListSortingStrategy}>
         {tasks.length === 0 ? (
           <p className={styles.note}>{emptyText}</p>

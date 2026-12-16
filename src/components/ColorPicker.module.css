@@ -9,6 +9,7 @@
   margin: 0;
   padding: 0;
   border: 0;
+  border-radius: var(--radius-sm);
   appearance: none;
   cursor: pointer;
 }

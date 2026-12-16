@@ -1,5 +1,6 @@
 import type { TeamMemberRow } from '../types/database'
 import { Avatar } from './Avatar'
+import chipStyles from './ChipList.module.css'
 import styles from './OptionList.module.css'
 
 interface AssigneePickerProps {
@@ -23,19 +24,20 @@ export function AssigneePicker({ members, selectedIds, onChange }: AssigneePicke
         Assignees <span className={styles.optional}>(optional)</span>
       </legend>
       {members.length === 0 ? (
-        <p className={styles.hint}>No team members yet. Add people from “Team” on the board.</p>
+        <p className={styles.hint}>No team members yet. Add people from “Team” in the sidebar.</p>
       ) : (
-        <ul className={styles.list}>
+        <ul className={chipStyles.list}>
           {members.map((member) => (
-            <li key={member.id} className={styles.row}>
-              <label className={styles.option}>
+            <li key={member.id} className={chipStyles.chip}>
+              <label className={chipStyles.option}>
                 <input
                   type="checkbox"
+                  className="visually-hidden"
                   checked={selectedIds.includes(member.id)}
                   onChange={() => toggle(member.id)}
                 />
                 <Avatar member={member} />
-                <span className={styles.text}>{member.name}</span>
+                <span>{member.name}</span>
               </label>
             </li>
           ))}

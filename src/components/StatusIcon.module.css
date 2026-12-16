@@ -1,0 +1,6 @@
+.icon {
+  flex: none;
+  width: var(--icon-size);
+  fill: none;
+  stroke: var(--color-accent);
+}

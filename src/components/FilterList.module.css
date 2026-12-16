@@ -1,0 +1,75 @@
+.group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.title {
+  margin-bottom: var(--space-1);
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* The highlight reaches past the text, so the text lines up with the title. */
+.options {
+  margin-inline: calc(-1 * var(--space-2));
+}
+
+.option {
+  /* Keeps the hidden radio button inside the scrolling list. */
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--option-height);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.option:hover {
+  background: var(--color-hover);
+}
+
+.option:has(:checked) {
+  background: var(--color-selected);
+  font-weight: var(--font-weight-medium);
+}
+
+.option:has(:focus-visible) {
+  outline: var(--focus-width) solid var(--color-accent);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+.group:disabled .option {
+  cursor: default;
+  opacity: var(--opacity-disabled);
+}
+
+.icon {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  width: var(--icon-size);
+  color: var(--color-text-muted);
+}
+
+.text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .options {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .option {
+    flex: none;
+    max-width: 100%;
+  }
+}

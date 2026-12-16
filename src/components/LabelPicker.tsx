@@ -2,6 +2,7 @@ import { useRef, useState, type KeyboardEvent } from 'react'
 import { useAction } from '../hooks/useAction'
 import { suggestColor, type PaletteColor } from '../lib/constants'
 import type { LabelInsert, LabelRow } from '../types/database'
+import chipStyles from './ChipList.module.css'
 import { ColorPicker } from './ColorPicker'
 import { LabelTag } from './LabelTag'
 import styles from './OptionList.module.css'
@@ -80,10 +81,10 @@ export function LabelPicker({
       </legend>
 
       {labels.length > 0 && (
-        <ul className={styles.list}>
+        <ul className={chipStyles.list}>
           {labels.map((label) =>
             label.id === confirmingId ? (
-              <li key={label.id} className={styles.row}>
+              <li key={label.id} className={chipStyles.confirm}>
                 <span className={styles.text}>
                   Delete <LabelTag label={label} /> from all tasks?
                 </span>
@@ -106,24 +107,26 @@ export function LabelPicker({
                 </button>
               </li>
             ) : (
-              <li key={label.id} className={styles.row}>
-                <label className={styles.option}>
+              <li key={label.id} className={chipStyles.chip}>
+                <label className={chipStyles.option}>
                   <input
                     type="checkbox"
+                    className="visually-hidden"
                     checked={selectedIds.includes(label.id)}
                     onChange={() => toggle(label.id)}
                     disabled={busy}
                   />
-                  <LabelTag label={label} />
+                  <LabelTag label={label} plain />
                 </label>
                 <button
                   type="button"
-                  className={styles.small}
+                  className={chipStyles.remove}
                   aria-label={`Delete label ${label.name}`}
+                  title="Delete label"
                   onClick={() => setConfirmingId(label.id)}
                   disabled={busy}
                 >
-                  Delete
+                  ×
                 </button>
               </li>
             ),

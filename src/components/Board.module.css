@@ -1,8 +1,10 @@
 .board {
+  /* Keeps text that's only for screen readers inside the scrolling area. */
+  position: relative;
   display: grid;
+  flex: 1;
   grid-auto-flow: column;
   grid-auto-columns: minmax(var(--column-min-width), 1fr);
-  gap: var(--column-gap);
-  padding: var(--space-5) var(--page-padding);
+  padding: 0 var(--board-padding);
   overflow-x: auto;
 }

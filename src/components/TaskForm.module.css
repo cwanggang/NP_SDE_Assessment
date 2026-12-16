@@ -14,7 +14,7 @@
 
 .field label {
   font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-bold);
 }
 
 .field input,
@@ -60,4 +60,50 @@
 .saveState {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
+}
+
+/*
+ * In the detail panel, the title reads as a heading and the short fields as a
+ * list of properties. Their outlines appear when they're pointed at.
+ */
+.detail .title input,
+.detail .row input,
+.detail .row select {
+  /* Lines the text up with everything around it. */
+  margin-left: calc(-1 * var(--control-padding-x));
+}
+
+.detail .title input:not(:hover, [aria-invalid='true']),
+.detail .row :is(input, select):not(:hover, [aria-invalid='true']) {
+  border-color: transparent;
+}
+
+.detail .title input {
+  width: calc(100% + 2 * var(--control-padding-x));
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+}
+
+.detail .row {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.detail .row .field {
+  grid-template-columns: var(--property-label-width) minmax(0, 1fr);
+  align-items: center;
+}
+
+.detail .row label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-normal);
+}
+
+.detail .row :is(input, select) {
+  width: var(--property-width);
+}
+
+.detail .row .error {
+  grid-column: 2;
 }

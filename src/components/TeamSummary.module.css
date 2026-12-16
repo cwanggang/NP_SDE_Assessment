@@ -1,0 +1,31 @@
+/* Sits at the bottom of the sidebar when there's room to spare. */
+.team {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: var(--border);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.title {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
+}
+
+/* Lines its text up with the sidebar's edge. */
+.manage {
+  margin-right: calc(-1 * var(--control-padding-x));
+  border-color: transparent;
+  background: none;
+}
+
+.empty {
+  color: var(--color-text-muted);
+}
