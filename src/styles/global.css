@@ -149,6 +149,10 @@ button:disabled {
   color: var(--color-on-accent);
 }
 
+.button-danger {
+  color: var(--color-danger);
+}
+
 :focus-visible {
   outline: var(--focus-width) solid var(--color-accent);
   outline-offset: var(--focus-offset);

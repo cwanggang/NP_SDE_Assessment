@@ -8,36 +8,58 @@ import {
   type TaskPriority,
   type TaskStatus,
 } from '../lib/constants'
+import type { TaskRow } from '../types/database'
 import styles from './TaskForm.module.css'
 
 interface TaskFormProps {
+  /** The task being edited. Leave out to start from a blank form. */
+  task?: TaskRow
   submitLabel: string
   /** Should reject if saving fails. The form then stays open with its input. */
   onSubmit: (draft: TaskDraft) => Promise<void>
   onCancel: () => void
+  /** Shows a delete button when provided. Should reject if deleting fails. */
+  onDelete?: () => Promise<void>
 }
 
-export function TaskForm({ submitLabel, onSubmit, onCancel }: TaskFormProps) {
+export function TaskForm({ task, submitLabel, onSubmit, onCancel, onDelete }: TaskFormProps) {
   const id = useId()
   const titleRef = useRef<HTMLInputElement>(null)
   const dueDateRef = useRef<HTMLInputElement>(null)
 
-  const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
-  const [status, setStatus] = useState<TaskStatus>('todo')
-  const [priority, setPriority] = useState<TaskPriority>('normal')
-  const [dueDate, setDueDate] = useState('')
+  const [title, setTitle] = useState(task?.title ?? '')
+  const [description, setDescription] = useState(task?.description ?? '')
+  const [status, setStatus] = useState<TaskStatus>(task?.status ?? 'todo')
+  const [priority, setPriority] = useState<TaskPriority>(task?.priority ?? 'normal')
+  const [dueDate, setDueDate] = useState(task?.due_date ?? '')
 
   const [titleError, setTitleError] = useState<string | null>(null)
   const [dueDateError, setDueDateError] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
+  const [busy, setBusy] = useState<'saving' | 'deleting' | null>(null)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
   // State updates land on the next render, so a ref blocks instant resubmits.
-  const savingRef = useRef(false)
+  const busyRef = useRef(false)
+
+  async function run(kind: 'saving' | 'deleting', action: () => Promise<void>) {
+    if (busyRef.current) return
+    busyRef.current = true
+    setBusy(kind)
+    setSaveError(null)
+    try {
+      await action()
+    } catch (error) {
+      console.error(`Task ${kind} failed:`, error)
+      const verb = kind === 'saving' ? 'save' : 'delete'
+      setSaveError(`Couldn't ${verb} the task. Check your connection and try again.`)
+    } finally {
+      busyRef.current = false
+      setBusy(null)
+    }
+  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    if (savingRef.current) return
 
     const trimmedTitle = title.trim()
     // A half-typed date reads as an empty value, so ask the input itself.
@@ -55,23 +77,15 @@ export function TaskForm({ submitLabel, onSubmit, onCancel }: TaskFormProps) {
       return
     }
 
-    savingRef.current = true
-    setSaving(true)
-    try {
-      await onSubmit({
+    await run('saving', () =>
+      onSubmit({
         title: trimmedTitle,
         description: description.trim() || null,
         status,
         priority,
         due_date: dueDate || null,
-      })
-    } catch (error) {
-      console.error('Saving task failed:', error)
-      setSaveError("Couldn't save the task. Check your connection and try again.")
-    } finally {
-      savingRef.current = false
-      setSaving(false)
-    }
+      }),
+    )
   }
 
   return (
@@ -166,14 +180,46 @@ export function TaskForm({ submitLabel, onSubmit, onCancel }: TaskFormProps) {
         </p>
       )}
 
-      <div className={styles.actions}>
-        <button type="button" onClick={onCancel} disabled={saving}>
-          Cancel
-        </button>
-        <button type="submit" className="button-primary" disabled={saving}>
-          {saving ? 'Saving…' : submitLabel}
-        </button>
-      </div>
+      {onDelete && confirmingDelete ? (
+        <div className={styles.actions} role="group" aria-label="Confirm delete">
+          <p className={styles.confirmText}>Delete this task? This can't be undone.</p>
+          <button
+            type="button"
+            autoFocus
+            onClick={() => setConfirmingDelete(false)}
+            disabled={busy !== null}
+          >
+            Keep task
+          </button>
+          <button
+            type="button"
+            className="button-danger"
+            onClick={() => run('deleting', onDelete)}
+            disabled={busy !== null}
+          >
+            {busy === 'deleting' ? 'Deleting…' : 'Delete'}
+          </button>
+        </div>
+      ) : (
+        <div className={styles.actions}>
+          {onDelete && (
+            <button
+              type="button"
+              className={`button-danger ${styles.delete}`}
+              onClick={() => setConfirmingDelete(true)}
+              disabled={busy !== null}
+            >
+              Delete task
+            </button>
+          )}
+          <button type="button" onClick={onCancel} disabled={busy !== null}>
+            Cancel
+          </button>
+          <button type="submit" className="button-primary" disabled={busy !== null}>
+            {busy === 'saving' ? 'Saving…' : submitLabel}
+          </button>
+        </div>
+      )}
     </form>
   )
 }

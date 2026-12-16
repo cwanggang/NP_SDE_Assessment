@@ -6,9 +6,10 @@ import { TaskCard } from './TaskCard'
 interface ColumnProps {
   title: string
   tasks: TaskRow[]
+  onOpenTask: (task: TaskRow) => void
 }
 
-export function Column({ title, tasks }: ColumnProps) {
+export function Column({ title, tasks, onOpenTask }: ColumnProps) {
   const headingId = useId()
 
   return (
@@ -19,7 +20,7 @@ export function Column({ title, tasks }: ColumnProps) {
       <ul className={styles.list}>
         {tasks.map((task) => (
           <li key={task.id}>
-            <TaskCard task={task} />
+            <TaskCard task={task} onOpen={onOpenTask} />
           </li>
         ))}
       </ul>

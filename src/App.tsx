@@ -6,6 +6,8 @@ import { Dialog } from './components/Dialog'
 import { TaskForm } from './components/TaskForm'
 import { useSession } from './hooks/useSession'
 import { useTasks, type TaskDraft } from './hooks/useTasks'
+import { changedFields } from './lib/taskChanges'
+import type { TaskRow } from './types/database'
 
 export function App() {
   const { session, retry } = useSession()
@@ -17,13 +19,29 @@ export function App() {
 
 /** Mounted only once there's a session, so every request is authenticated. */
 function BoardPage() {
-  const { tasksByStatus, status, reload, createTask } = useTasks()
+  const { tasksByStatus, status, reload, createTask, updateTask, deleteTask } = useTasks()
   const [creating, setCreating] = useState(false)
+  // A snapshot from when the form opened, used to work out what was edited.
+  const [editing, setEditing] = useState<TaskRow | null>(null)
 
-  const closeForm = () => setCreating(false)
+  function closeForm() {
+    setCreating(false)
+    setEditing(null)
+  }
 
   async function handleCreate(draft: TaskDraft) {
     await createTask(draft)
+    closeForm()
+  }
+
+  async function handleEdit(original: TaskRow, draft: TaskDraft) {
+    const changes = changedFields(original, draft)
+    if (Object.keys(changes).length > 0) await updateTask(original.id, changes)
+    closeForm()
+  }
+
+  async function handleDelete(task: TaskRow) {
+    await deleteTask(task.id)
     closeForm()
   }
 
@@ -40,11 +58,22 @@ function BoardPage() {
         }
       />
       <main>
-        <Board tasksByStatus={tasksByStatus} />
+        <Board tasksByStatus={tasksByStatus} onOpenTask={setEditing} />
       </main>
       {creating && (
         <Dialog title="New task" onClose={closeForm}>
           <TaskForm submitLabel="Create task" onSubmit={handleCreate} onCancel={closeForm} />
+        </Dialog>
+      )}
+      {editing && (
+        <Dialog title="Edit task" onClose={closeForm}>
+          <TaskForm
+            task={editing}
+            submitLabel="Save changes"
+            onSubmit={(draft) => handleEdit(editing, draft)}
+            onCancel={closeForm}
+            onDelete={() => handleDelete(editing)}
+          />
         </Dialog>
       )}
     </>

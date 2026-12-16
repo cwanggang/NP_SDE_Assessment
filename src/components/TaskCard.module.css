@@ -10,6 +10,19 @@
   overflow-wrap: anywhere;
 }
 
+.open {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.open:hover {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
 .meta {
   display: flex;
   flex-wrap: wrap;
