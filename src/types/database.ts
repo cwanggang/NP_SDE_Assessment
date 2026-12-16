@@ -1,4 +1,4 @@
-import type { TaskPriority, TaskStatus } from '../lib/constants'
+import type { PaletteColor, TaskPriority, TaskStatus } from '../lib/constants'
 
 /*
  * Handwritten to match supabase/migrations/. Update both together.
@@ -27,6 +27,27 @@ export type TaskUpdate = Partial<
   Pick<TaskRow, 'title' | 'description' | 'status' | 'priority' | 'due_date' | 'position'>
 >
 
+export type LabelRow = {
+  id: string
+  user_id: string
+  name: string
+  color: PaletteColor
+  created_at: string
+}
+
+export type LabelInsert = Pick<LabelRow, 'name' | 'color'>
+
+export type LabelUpdate = Partial<LabelInsert>
+
+export type TaskLabelRow = {
+  task_id: string
+  label_id: string
+  user_id: string
+  created_at: string
+}
+
+export type TaskLabelInsert = Pick<TaskLabelRow, 'task_id' | 'label_id'>
+
 type Empty = { [key in never]: never }
 
 export type Database = {
@@ -37,6 +58,34 @@ export type Database = {
         Insert: TaskInsert
         Update: TaskUpdate
         Relationships: []
+      }
+      labels: {
+        Row: LabelRow
+        Insert: LabelInsert
+        Update: LabelUpdate
+        Relationships: []
+      }
+      task_labels: {
+        Row: TaskLabelRow
+        Insert: TaskLabelInsert
+        Update: Empty
+        // Lets supabase-js type a query that loads tasks with their labels.
+        Relationships: [
+          {
+            foreignKeyName: 'task_labels_task_fkey'
+            columns: ['task_id', 'user_id']
+            isOneToOne: false
+            referencedRelation: 'tasks'
+            referencedColumns: ['id', 'user_id']
+          },
+          {
+            foreignKeyName: 'task_labels_label_fkey'
+            columns: ['label_id', 'user_id']
+            isOneToOne: false
+            referencedRelation: 'labels'
+            referencedColumns: ['id', 'user_id']
+          },
+        ]
       }
     }
     Views: Empty

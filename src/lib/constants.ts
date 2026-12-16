@@ -18,3 +18,8 @@ export const PRIORITY_LABELS: Record<TaskPriority, string> = {
   normal: 'Normal',
   high: 'High',
 }
+
+/** Colors for labels and team members. Each has a --palette-* CSS variable. */
+export const PALETTE_COLORS = ['slate', 'clay', 'moss', 'ochre', 'plum', 'teal'] as const
+
+export type PaletteColor = (typeof PALETTE_COLORS)[number]
