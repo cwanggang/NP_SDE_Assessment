@@ -7,7 +7,7 @@ export type Task = TaskRow & {
 }
 
 /** The task columns a user can type in or choose. */
-export type TaskFields = Pick<
+type TaskFields = Pick<
   TaskRow,
   'title' | 'description' | 'status' | 'priority' | 'due_date'
 >

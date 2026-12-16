@@ -2,7 +2,7 @@ import { isAuthApiError } from '@supabase/supabase-js'
 import { useCallback, useEffect, useState } from 'react'
 import { getSupabase } from '../lib/supabase'
 
-export type SessionState =
+type SessionState =
   | { status: 'loading' }
   | { status: 'ready'; userId: string }
   | { status: 'error'; message: string }

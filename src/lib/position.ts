@@ -9,7 +9,7 @@ const POSITION_STEP = 1024
 /** Halving a gap smaller than this risks running out of number precision. */
 const MIN_GAP = 1e-6
 
-export interface Positioned {
+interface Positioned {
   id: string
   position: number
 }

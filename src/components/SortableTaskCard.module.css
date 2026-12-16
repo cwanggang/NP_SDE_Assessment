@@ -1,4 +1,6 @@
 .handle {
+  /* Matches the card, so the focus outline follows its corners. */
+  border-radius: var(--radius-lg);
   cursor: pointer;
   touch-action: manipulation;
   /* Stops a long press from selecting text instead of picking up the card. */
