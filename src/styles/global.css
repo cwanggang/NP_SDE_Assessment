@@ -70,6 +70,7 @@
   --textarea-min-height: 6rem;
   --field-min-width: 8.5rem;
   --opacity-disabled: 0.55;
+  --opacity-drag-placeholder: 0.4;
 }
 
 /* Media queries can't read custom properties, so this breakpoint is a literal. */

@@ -1,0 +1,13 @@
+.handle {
+  cursor: grab;
+  touch-action: manipulation;
+  /* Stops a long press from selecting text instead of picking up the card. */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* The card's old spot, while a copy of it follows the pointer. */
+.dragging {
+  opacity: var(--opacity-drag-placeholder);
+}

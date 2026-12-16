@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { TaskStatus } from '../lib/constants'
-import { positionAtEnd } from '../lib/position'
+import { planMove, positionAtEnd } from '../lib/position'
 import { getSupabase } from '../lib/supabase'
 import type { TaskRow, TaskUpdate } from '../types/database'
 
@@ -14,6 +14,15 @@ export type TaskDraft = Pick<
 
 export type TasksByStatus = Record<TaskStatus, TaskRow[]>
 
+/** Where a task sits on the board. */
+type Placement = Pick<TaskRow, 'status' | 'position'>
+
+/** A task with moves still being saved, and where the database last had it. */
+interface PendingMove {
+  saved: Placement
+  count: number
+}
+
 async function fetchTasks(): Promise<TaskRow[]> {
   // No user_id filter: RLS limits the result to the current user's rows.
   const { data, error } = await getSupabase()
@@ -25,6 +34,17 @@ async function fetchTasks(): Promise<TaskRow[]> {
   return data
 }
 
+async function saveTask(id: string, update: TaskUpdate): Promise<TaskRow> {
+  const { data, error } = await getSupabase()
+    .from('tasks')
+    .update(update)
+    .eq('id', id)
+    .select()
+    .single()
+  if (error) throw error
+  return data
+}
+
 function groupByStatus(tasks: TaskRow[]): TasksByStatus {
   const groups: TasksByStatus = { todo: [], in_progress: [], in_review: [], done: [] }
   for (const task of tasks) groups[task.status].push(task)
@@ -32,11 +52,15 @@ function groupByStatus(tasks: TaskRow[]): TasksByStatus {
   return groups
 }
 
-/** Loads the current user's tasks. Call only once a session is ready. */
+/** Loads and changes the current user's tasks. Call only once a session is ready. */
 export function useTasks() {
   const [tasks, setTasks] = useState<TaskRow[]>([])
   const [status, setStatus] = useState<LoadStatus>('loading')
   const [attempt, setAttempt] = useState(0)
+  const [moveError, setMoveError] = useState<string | null>(null)
+
+  const queueRef = useRef<Promise<unknown>>(Promise.resolve())
+  const pendingMovesRef = useRef(new Map<string, PendingMove>())
 
   useEffect(() => {
     let active = true
@@ -63,10 +87,18 @@ export function useTasks() {
     setAttempt((current) => current + 1)
   }, [])
 
+  const tasksByStatus = useMemo(() => groupByStatus(tasks), [tasks])
+
+  /** Runs changes one at a time, so an older save can't land after a newer one. */
+  const enqueue = useCallback(<T>(job: () => Promise<T>): Promise<T> => {
+    const result = queueRef.current.then(job)
+    queueRef.current = result.catch(() => undefined)
+    return result
+  }, [])
+
   const endOfColumn = useCallback(
-    (column: TaskStatus) =>
-      positionAtEnd(tasks.filter((task) => task.status === column).map((task) => task.position)),
-    [tasks],
+    (column: TaskStatus) => positionAtEnd(tasksByStatus[column].map((task) => task.position)),
+    [tasksByStatus],
   )
 
   /** Adds a task to the end of its column. Rejects if it couldn't be saved. */
@@ -94,28 +126,112 @@ export function useTasks() {
       const update: TaskUpdate = { ...changes }
       if (changes.status) update.position = endOfColumn(changes.status)
 
-      const { data, error } = await getSupabase()
-        .from('tasks')
-        .update(update)
-        .eq('id', id)
-        .select()
-        .single()
-      if (error) throw error
+      const saved = await enqueue(() => saveTask(id, update))
 
-      setTasks((current) => current.map((task) => (task.id === id ? data : task)))
+      const pending = pendingMovesRef.current.get(id)
+      if (pending) pending.saved = { status: saved.status, position: saved.position }
+      setTasks((current) => current.map((task) => (task.id === id ? saved : task)))
     },
-    [endOfColumn],
+    [endOfColumn, enqueue],
   )
 
   /** Deletes a task. Rejects if it couldn't be deleted. */
-  const deleteTask = useCallback(async (id: string) => {
-    const { error } = await getSupabase().from('tasks').delete().eq('id', id)
-    if (error) throw error
+  const deleteTask = useCallback(
+    async (id: string) => {
+      await enqueue(async () => {
+        const { error } = await getSupabase().from('tasks').delete().eq('id', id)
+        if (error) throw error
+      })
+      setTasks((current) => current.filter((task) => task.id !== id))
+    },
+    [enqueue],
+  )
 
-    setTasks((current) => current.filter((task) => task.id !== id))
+  const place = useCallback((placements: Map<string, Placement>) => {
+    setTasks((current) =>
+      current.map((task) => {
+        const placement = placements.get(task.id)
+        return placement ? { ...task, ...placement } : task
+      }),
+    )
   }, [])
 
-  const tasksByStatus = useMemo(() => groupByStatus(tasks), [tasks])
+  /**
+   * Moves a task to directly below `afterId`, or to the top of the column if
+   * that's null. Shows the result immediately, then saves it. If saving fails,
+   * only the tasks in this move go back to where the database has them.
+   */
+  const moveTask = useCallback(
+    (id: string, column: TaskStatus, afterId: string | null) => {
+      const moved = tasks.find((task) => task.id === id)
+      if (!moved) return
 
-  return { tasksByStatus, status, reload, createTask, updateTask, deleteTask }
+      const others = tasksByStatus[column].filter((task) => task.id !== id)
+      const index = others.findIndex((task) => task.id === afterId) + 1
+      const updates = planMove(others, id, index).map((update) => ({
+        id: update.id,
+        placement: { status: column, position: update.position },
+      }))
+
+      const pendingMoves = pendingMovesRef.current
+      for (const update of updates) {
+        const pending = pendingMoves.get(update.id)
+        const task = tasks.find((candidate) => candidate.id === update.id)
+        if (pending) pending.count += 1
+        else if (task) {
+          pendingMoves.set(update.id, {
+            saved: { status: task.status, position: task.position },
+            count: 1,
+          })
+        }
+      }
+
+      setMoveError(null)
+      place(new Map(updates.map((update) => [update.id, update.placement])))
+
+      enqueue(async () => {
+        let failed = false
+        try {
+          for (const update of updates) {
+            await saveTask(update.id, update.placement)
+            const pending = pendingMoves.get(update.id)
+            if (pending) pending.saved = update.placement
+          }
+        } catch (error) {
+          console.error('Moving task failed:', error)
+          failed = true
+        }
+
+        // Settle on what the database has, unless a newer move is on its way.
+        const settled = new Map<string, Placement>()
+        for (const update of updates) {
+          const pending = pendingMoves.get(update.id)
+          if (!pending) continue
+          pending.count -= 1
+          if (pending.count > 0) continue
+          settled.set(update.id, pending.saved)
+          pendingMoves.delete(update.id)
+        }
+        place(settled)
+        if (failed && settled.has(id)) {
+          setMoveError(`Couldn't move “${moved.title}”. Check your connection and try again.`)
+        }
+      })
+    },
+    [enqueue, place, tasks, tasksByStatus],
+  )
+
+  const dismissMoveError = useCallback(() => setMoveError(null), [])
+
+  return {
+    tasksByStatus,
+    status,
+    reload,
+    createTask,
+    updateTask,
+    deleteTask,
+    moveTask,
+    moveError,
+    dismissMoveError,
+  }
 }

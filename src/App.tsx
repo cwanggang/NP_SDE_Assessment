@@ -3,6 +3,7 @@ import styles from './App.module.css'
 import { AppHeader } from './components/AppHeader'
 import { Board } from './components/Board'
 import { Dialog } from './components/Dialog'
+import { ErrorBanner } from './components/ErrorBanner'
 import { TaskForm } from './components/TaskForm'
 import { useSession } from './hooks/useSession'
 import { useTasks, type TaskDraft } from './hooks/useTasks'
@@ -19,7 +20,17 @@ export function App() {
 
 /** Mounted only once there's a session, so every request is authenticated. */
 function BoardPage() {
-  const { tasksByStatus, status, reload, createTask, updateTask, deleteTask } = useTasks()
+  const {
+    tasksByStatus,
+    status,
+    reload,
+    createTask,
+    updateTask,
+    deleteTask,
+    moveTask,
+    moveError,
+    dismissMoveError,
+  } = useTasks()
   const [creating, setCreating] = useState(false)
   // A snapshot from when the form opened, used to work out what was edited.
   const [editing, setEditing] = useState<TaskRow | null>(null)
@@ -58,7 +69,8 @@ function BoardPage() {
         }
       />
       <main>
-        <Board tasksByStatus={tasksByStatus} onOpenTask={setEditing} />
+        {moveError && <ErrorBanner message={moveError} onDismiss={dismissMoveError} />}
+        <Board tasksByStatus={tasksByStatus} onOpenTask={setEditing} onMoveTask={moveTask} />
       </main>
       {creating && (
         <Dialog title="New task" onClose={closeForm}>
