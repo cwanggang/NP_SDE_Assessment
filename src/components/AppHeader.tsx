@@ -1,9 +1,16 @@
+import type { ReactNode } from 'react'
 import styles from './AppHeader.module.css'
 
-export function AppHeader() {
+interface AppHeaderProps {
+  /** Controls shown on the right, once the board is usable. */
+  actions?: ReactNode
+}
+
+export function AppHeader({ actions }: AppHeaderProps) {
   return (
     <header className={styles.header}>
       <h1 className={styles.title}>Task Board</h1>
+      {actions}
     </header>
   )
 }

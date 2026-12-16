@@ -9,6 +9,7 @@
   --color-bg: #ffffff;
   --color-surface: #f6f6f6;
   --color-card: #ffffff;
+  --color-backdrop: rgb(0 0 0 / 35%);
 
   /* Text */
   --color-text: #1c1c1c;
@@ -16,6 +17,7 @@
 
   /* Lines */
   --color-border: #dcdcdc;
+  --color-border-strong: #8a8a8a;
   --border-width: 1px;
   --border: var(--border-width) solid var(--color-border);
   --radius: 0;
@@ -64,6 +66,10 @@
   --column-min-width: 17rem;
   --column-min-height: 24rem;
   --column-gap: var(--space-4);
+  --dialog-width: 32rem;
+  --textarea-min-height: 6rem;
+  --field-min-width: 8.5rem;
+  --opacity-disabled: 0.55;
 }
 
 /* Media queries can't read custom properties, so this breakpoint is a literal. */
@@ -116,9 +122,31 @@ button,
 input,
 select,
 textarea {
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-border-strong);
   border-radius: var(--radius);
+  background: var(--color-card);
   color: inherit;
   font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--color-text);
+}
+
+button:disabled {
+  cursor: default;
+  opacity: var(--opacity-disabled);
+}
+
+.button-primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
 }
 
 :focus-visible {

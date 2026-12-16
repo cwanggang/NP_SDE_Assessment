@@ -1,50 +1,81 @@
+import { useState } from 'react'
 import styles from './App.module.css'
 import { AppHeader } from './components/AppHeader'
 import { Board } from './components/Board'
+import { Dialog } from './components/Dialog'
+import { TaskForm } from './components/TaskForm'
 import { useSession } from './hooks/useSession'
-import { useTasks } from './hooks/useTasks'
+import { useTasks, type TaskDraft } from './hooks/useTasks'
 
 export function App() {
   const { session, retry } = useSession()
 
+  if (session.status === 'loading') return <LoadingPage />
+  if (session.status === 'error') return <ErrorPage message={session.message} onRetry={retry} />
+  return <BoardPage key={session.userId} />
+}
+
+/** Mounted only once there's a session, so every request is authenticated. */
+function BoardPage() {
+  const { tasksByStatus, status, reload, createTask } = useTasks()
+  const [creating, setCreating] = useState(false)
+
+  const closeForm = () => setCreating(false)
+
+  async function handleCreate(draft: TaskDraft) {
+    await createTask(draft)
+    closeForm()
+  }
+
+  if (status === 'loading') return <LoadingPage />
+  if (status === 'error') return <ErrorPage message="Couldn't load your tasks." onRetry={reload} />
+
+  return (
+    <>
+      <AppHeader
+        actions={
+          <button type="button" className="button-primary" onClick={() => setCreating(true)}>
+            New task
+          </button>
+        }
+      />
+      <main>
+        <Board tasksByStatus={tasksByStatus} />
+      </main>
+      {creating && (
+        <Dialog title="New task" onClose={closeForm}>
+          <TaskForm submitLabel="Create task" onSubmit={handleCreate} onCancel={closeForm} />
+        </Dialog>
+      )}
+    </>
+  )
+}
+
+function LoadingPage() {
   return (
     <>
       <AppHeader />
       <main>
-        {session.status === 'loading' && <LoadingNotice />}
-        {session.status === 'error' && <ErrorNotice message={session.message} onRetry={retry} />}
-        {session.status === 'ready' && <TaskBoard key={session.userId} />}
+        <p className={styles.notice} role="status">
+          Loading your board…
+        </p>
       </main>
     </>
   )
 }
 
-/** Mounted only once there's a session, so every request is authenticated. */
-function TaskBoard() {
-  const { tasksByStatus, status, reload } = useTasks()
-
-  if (status === 'loading') return <LoadingNotice />
-  if (status === 'error') {
-    return <ErrorNotice message="Couldn't load your tasks." onRetry={reload} />
-  }
-  return <Board tasksByStatus={tasksByStatus} />
-}
-
-function LoadingNotice() {
+function ErrorPage({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <p className={styles.notice} role="status">
-      Loading your board…
-    </p>
-  )
-}
-
-function ErrorNotice({ message, onRetry }: { message: string; onRetry: () => void }) {
-  return (
-    <div className={styles.notice} role="alert">
-      <p>{message}</p>
-      <button type="button" onClick={onRetry}>
-        Try again
-      </button>
-    </div>
+    <>
+      <AppHeader />
+      <main>
+        <div className={styles.notice} role="alert">
+          <p>{message}</p>
+          <button type="button" onClick={onRetry}>
+            Try again
+          </button>
+        </div>
+      </main>
+    </>
   )
 }

@@ -1,9 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { TaskStatus } from '../lib/constants'
+import { positionAtEnd } from '../lib/position'
 import { getSupabase } from '../lib/supabase'
 import type { TaskRow } from '../types/database'
 
 type LoadStatus = 'loading' | 'ready' | 'error'
+
+/** The task fields a user can type in or choose. */
+export type TaskDraft = Pick<
+  TaskRow,
+  'title' | 'description' | 'status' | 'priority' | 'due_date'
+>
 
 export type TasksByStatus = Record<TaskStatus, TaskRow[]>
 
@@ -55,7 +62,25 @@ export function useTasks() {
     setAttempt((current) => current + 1)
   }, [])
 
+  /** Adds a task to the end of its column. Rejects if it couldn't be saved. */
+  const createTask = useCallback(
+    async (draft: TaskDraft) => {
+      const column = tasks.filter((task) => task.status === draft.status)
+      const position = positionAtEnd(column.map((task) => task.position))
+
+      const { data, error } = await getSupabase()
+        .from('tasks')
+        .insert({ ...draft, position })
+        .select()
+        .single()
+      if (error) throw error
+
+      setTasks((current) => [...current, data])
+    },
+    [tasks],
+  )
+
   const tasksByStatus = useMemo(() => groupByStatus(tasks), [tasks])
 
-  return { tasksByStatus, status, reload }
+  return { tasksByStatus, status, reload, createTask }
 }
