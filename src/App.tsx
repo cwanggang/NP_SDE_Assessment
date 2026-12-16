@@ -1,7 +1,13 @@
+import { AppHeader } from './components/AppHeader'
+import { Board } from './components/Board'
+
 export function App() {
   return (
-    <main>
-      <h1>Task Board</h1>
-    </main>
+    <>
+      <AppHeader />
+      <main>
+        <Board />
+      </main>
+    </>
   )
 }
